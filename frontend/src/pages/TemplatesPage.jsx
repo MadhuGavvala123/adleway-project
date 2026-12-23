@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Eye,
   Check,
@@ -30,7 +30,87 @@ const FEATURE_MATRIX = [
   { label: 'Enhanced Hero Layout, Visual Polish & Animations', basic: false, standard: false, professional: false, premium: true },
 ];
 
+const DEFAULT_PREVIEW_SITE = {
+  company_name: 'Pulse Heart Hospital',
+  tagline: 'Expert Heart Care & Multi-Speciality Treatment',
+  industry: 'hospital',
+  about_company:
+    'A modern multi-speciality healthcare center combining advanced diagnostics, experienced specialists, and compassionate patient support 24/7.',
+  logo_url: '',
+  founder_name: 'Dr. Rohan Deshmukh',
+  founder_title: 'Chief Medical Director & Founder',
+  founder_photo_url: '',
+  about_founder:
+    'With over two decades of experience in interventional cardiology and hospital leadership, dedicated to accessible, evidence-based healthcare.',
+  services: [
+    { title: 'Cardiology & Heart Care', description: 'Non-invasive diagnostics, angiography, and round-the-clock cardiac care.' },
+    { title: 'Orthopedics & Joint Care', description: 'Minimally invasive surgery, sports injury care, and physiotherapy.' },
+    { title: 'Emergency & Critical Care', description: '24/7 trauma response, ICU units, and dedicated ambulance support.' },
+  ],
+  portfolio: [
+    {
+      title: 'Hybrid Cath Lab Wing',
+      description: 'State-of-the-art cardiac procedure suite serving emergency patients.',
+      image_url: '',
+      project_url: '',
+    },
+    {
+      title: 'Digital Diagnostics Center',
+      description: 'Fast, accurate imaging and lab reporting under one roof.',
+      image_url: '',
+      project_url: '',
+    },
+    {
+      title: 'Community Health Outreach',
+      description: 'Preventive screening camps and wellness education programs.',
+      image_url: '',
+      project_url: '',
+    },
+  ],
+  gallery_images: [],
+  stats: {
+    projects_completed: 4800,
+    clients_served: 32000,
+    years_experience: 14,
+    team_members: 160,
+  },
+  reviews: [
+    {
+      client_name: 'Priya Nair',
+      role: 'Patient Family',
+      rating: 5,
+      comment: 'Compassionate nursing staff and clear communication throughout recovery.',
+    },
+    {
+      client_name: 'Suresh Kulkarni',
+      role: 'Verified Patient',
+      rating: 5,
+      comment: 'Spotless facilities, minimal waiting times, and attentive specialists.',
+    },
+    {
+      client_name: 'Meera Iyer',
+      role: 'Verified Patient',
+      rating: 5,
+      comment: 'Felt cared for and confident from consultation to discharge.',
+    },
+  ],
+  google_map_link: 'Hyderabad, India',
+  contact: {
+    phone: '+91 98765 43210',
+    email: 'care@yourbusiness.com',
+    address: 'Main Road, Hyderabad, Telangana',
+    social_links: {
+      website: '',
+      linkedin: '',
+      instagram: '',
+      facebook: '',
+      twitter: '',
+    },
+  },
+};
+
 export default function TemplatesPage() {
+  const navigate = useNavigate();
   const [website, setWebsite] = useState(null);
   const [theme, setTheme] = useState(null);
   const [templates, setTemplates] = useState([]);
@@ -51,15 +131,23 @@ export default function TemplatesPage() {
       .then(async (res) => {
         const w = res.website || null;
         setWebsite(w);
-        if (w && w.industry) {
-          const themeRes = await getIndustryTheme(w.industry);
-          setTheme(themeRes.theme);
-          setTemplates(themeRes.templates || []);
-        }
+        const industryKey = (w && w.industry) || 'hospital';
+        const themeRes = await getIndustryTheme(industryKey);
+        setTheme(themeRes.theme);
+        setTemplates(themeRes.templates || []);
       })
       .catch((err) => showToast(err.message || 'Could not load templates.', 'error'))
       .finally(() => setLoading(false));
   }, []);
+
+  const handleSelectPlan = (tpl) => {
+    if (!website) {
+      showToast('Please save your business details first to publish this plan.');
+      navigate('/business-form');
+      return;
+    }
+    setCheckoutTemplate(tpl);
+  };
 
   const handleCheckoutSuccess = (res) => {
     setCheckoutTemplate(null);
@@ -91,23 +179,7 @@ export default function TemplatesPage() {
     );
   }
 
-  if (!website) {
-    return (
-      <div className="page-shell">
-        <div className="container">
-          <div className="card card-pad" style={{ textAlign: 'center', padding: '56px 24px' }}>
-            <h2 style={{ margin: '0 0 8px' }}>Complete Your Business Profile First</h2>
-            <p style={{ margin: '0 auto 22px', maxWidth: 460, color: '#64748b' }}>
-              Save your business details so templates can render live with your logo, services, stats, reviews, and chosen industry style.
-            </p>
-            <Link to="/business-form" className="btn btn-primary btn-lg">
-              <FileEdit size={17} /> Fill Business Details Form
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const displaySite = website || DEFAULT_PREVIEW_SITE;
 
   return (
     <div className="page-shell">
@@ -118,8 +190,16 @@ export default function TemplatesPage() {
             Choose Your Website Plan
           </h1>
           <p style={{ margin: 0, color: '#5a5a5a', fontSize: 14 }}>
-            Personalized live previews in <strong>{theme?.industry_label}</strong> for{' '}
-            <strong>{website.company_name}</strong>.
+            {website ? (
+              <>
+                Personalized live previews in <strong>{theme?.industry_label}</strong> for{' '}
+                <strong>{website.company_name}</strong>.
+              </>
+            ) : (
+              <>
+                Live preview in <strong>{theme?.industry_label}</strong>. Fill your business details anytime to personalize these with your own brand.
+              </>
+            )}
           </p>
         </div>
 
@@ -210,14 +290,14 @@ export default function TemplatesPage() {
               </div>
             </div>
             <Link to="/business-form" className="btn btn-ghost btn-sm">
-              <FileEdit size={14} /> Edit Business Details
+              <FileEdit size={14} /> {website ? 'Edit Business Details' : 'Fill Business Details'}
             </Link>
           </div>
         )}
 
         <div className="templates-grid">
           {templates.map((tpl) => {
-            const isCurrent = website.is_published && website.selected_tier === tpl.tier_key;
+            const isCurrent = Boolean(website?.is_published && website?.selected_tier === tpl.tier_key);
             return (
               <div
                 key={tpl.tier_key}
@@ -229,7 +309,7 @@ export default function TemplatesPage() {
               >
                 <div className="template-mini-preview">
                   <div className="template-mini-scale">
-                    <SiteRenderer site={website} theme={theme} tierKey={tpl.tier_key} />
+                    <SiteRenderer site={displaySite} theme={theme} tierKey={tpl.tier_key} />
                   </div>
                   <button
                     type="button"
@@ -305,7 +385,7 @@ export default function TemplatesPage() {
                       type="button"
                       className="btn btn-accent"
                       style={{ flex: 1.3 }}
-                      onClick={() => setCheckoutTemplate(tpl)}
+                      onClick={() => handleSelectPlan(tpl)}
                     >
                       <CreditCard size={16} />
                       {isCurrent ? 'Renew Plan' : `Select ${tpl.tier_name}`}
@@ -351,10 +431,10 @@ export default function TemplatesPage() {
       <TemplatePreviewModal
         open={Boolean(previewTemplate)}
         onClose={() => setPreviewTemplate(null)}
-        site={website}
+        site={displaySite}
         theme={theme}
         template={previewTemplate}
-        onSelect={(tpl) => setCheckoutTemplate(tpl)}
+        onSelect={handleSelectPlan}
       />
 
       <CheckoutModal
