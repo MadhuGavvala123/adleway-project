@@ -19,7 +19,7 @@ export default function Navbar() {
           <span className="brand-icon">
             <Layers size={15} />
           </span>
-          <span>SiteCraft</span>
+          <span>Sitehub</span>
         </Link>
 
         {isAuthenticated ? (

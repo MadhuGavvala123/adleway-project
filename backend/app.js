@@ -18,13 +18,14 @@ var app = express();
 
 const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
   .split(',')
-  .map((o) => o.trim())
+  .map((o) => o.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
 app.use(
   cors({
     origin: function originCheck(origin, callback) {
-      if (!origin || allowedOrigins.includes(origin) || /^http:\/\/localhost:\d+$/.test(origin)) {
+      const normalized = origin ? origin.replace(/\/+$/, '') : '';
+      if (!normalized || allowedOrigins.includes(normalized) || /^http:\/\/localhost:\d+$/.test(normalized)) {
         return callback(null, true);
       }
       return callback(null, false);

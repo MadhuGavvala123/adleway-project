@@ -648,6 +648,63 @@ code {
   margin-bottom: 24px;
 }
 
+.how-grid-6 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.how-step-card {
+  background: var(--color-pure-canvas);
+  border: 1px solid var(--color-fog-border);
+  border-radius: 18px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.16s ease, box-shadow 0.2s ease, transform 0.16s ease;
+}
+
+.how-step-card:hover {
+  border-color: var(--color-lavender-mist);
+  box-shadow: 0 10px 28px rgba(16, 21, 133, 0.06);
+  transform: translateY(-2px);
+}
+
+.how-step-card.completed {
+  border-color: #cfe0ff;
+  background: linear-gradient(180deg, #f8faff 0%, #ffffff 100%);
+}
+
+.how-step-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #edf3fe;
+  color: var(--color-deep-violet);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.how-step-card.completed .how-step-icon {
+  background: var(--color-electric-blue);
+  color: var(--color-pure-canvas);
+}
+
+@media (max-width: 960px) {
+  .how-grid-6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .how-grid-6 {
+    grid-template-columns: 1fr;
+  }
+}
+
 .form-hero-banner {
   background: linear-gradient(135deg, #e7ecfa 0%, #f5f7fd 55%, #ffffff 100%);
   border: 1px solid var(--color-fog-border);

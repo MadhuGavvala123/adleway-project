@@ -1,7 +1,7 @@
 # wix.com — Style Reference
 > Daylight gallery wall with electric blue signposts
 
-Active design system for **SiteCraft** (`frontend/src/styles/index.css`).
+Active design system for **Sitehub** (`frontend/src/styles/index.css`).
 
 - **Canvas:** `#ffffff` (Pure Canvas)
 - **Mist Surface:** `#f1f5f9` (Slate Mist)

@@ -1,4 +1,4 @@
-# SiteCraft — Multi-Industry Business Website Builder Platform
+# Sitehub — Multi-Industry Website Builder Platform
 
 Full-stack no-code platform allowing business clients to create an account, submit business details & media, preview industry-tailored website templates, pay securely via **Razorpay**, publish instantly to a **unique custom URL** (`/site/:slug`), and edit details live post-launch.
 

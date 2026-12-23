@@ -1,6 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, Layers, Sparkles } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  Layers,
+  Sparkles,
+  UserCheck,
+  PenTool,
+  LayoutGrid,
+  CreditCard,
+  Globe,
+} from 'lucide-react';
 import { getIndustries, getTemplates } from '../api/themes/themesApi';
 import { DynamicIcon } from '../utils/industryIcons';
 import { formatINR } from '../utils/media';
@@ -26,16 +36,16 @@ export default function LandingPage() {
       <section className="wx-hero">
         <div className="container">
           <span className="eyebrow" style={{ marginBottom: 22 }}>
-            <Sparkles size={14} /> Built for ambitious businesses
+            <Sparkles size={14} /> Multi-Industry Website Builder
           </span>
           <h1 className="display-title" style={{ maxWidth: 940, margin: '0 auto' }}>
-            Create a site without limits
+            Build &amp; publish your business website
           </h1>
           <p className="wx-hero-sub">
             Add your business details once, preview templates tailored to your industry, pay securely with Razorpay, and launch instantly on your own custom URL.
           </p>
 
-          <div className="wx-hero-actions">
+          <div className="wx-hero-actions" style={{ marginBottom: 0 }}>
             <Link to={isAuthenticated ? '/dashboard' : '/register'} className="btn btn-primary btn-lg">
               {isAuthenticated ? 'Open Dashboard' : 'Get Started'}
               <ArrowRight size={17} />
@@ -45,100 +55,108 @@ export default function LandingPage() {
             </Link>
           </div>
 
-          <div className="wx-mockup-card">
-            <div className="wx-mockup-chrome">
-              <div className="wx-mockup-dots">
-                <span className="wx-mockup-dot" style={{ background: '#ff5f57' }} />
-                <span className="wx-mockup-dot" style={{ background: '#febc2e' }} />
-                <span className="wx-mockup-dot" style={{ background: '#28c840' }} />
-              </div>
-              <div className="wx-mockup-url">sitecraft.app/site/your-business</div>
-              <span style={{ width: 42 }} />
-            </div>
+        </div>
+      </section>
 
-            <div
+      <section className="wx-section" style={{ background: 'linear-gradient(180deg, #fafbff 0%, #ffffff 100%)', borderBottom: '1px solid #e8e6e6' }}>
+        <div className="container">
+          <div style={{ textAlign: 'center', maxWidth: 660, margin: '0 auto 44px' }}>
+            <span
               style={{
-                padding: '44px 36px',
-                background: 'linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%)',
-                display: 'grid',
-                gridTemplateColumns: '1.15fr 0.85fr',
-                gap: 32,
-                alignItems: 'center',
+                display: 'inline-block',
+                padding: '6px 16px',
+                borderRadius: 50,
+                background: '#edf3fe',
+                color: '#101585',
+                fontSize: 12,
+                fontWeight: 600,
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+                marginBottom: 16,
               }}
             >
-              <div>
-                <span className="badge badge-soft-blue" style={{ marginBottom: 14 }}>
-                  <Layers size={13} /> Live Website Studio
-                </span>
-                <h2
-                  style={{
-                    fontFamily: 'var(--font-display)',
-                    fontSize: 'clamp(1.7rem, 3vw, 2.4rem)',
-                    fontWeight: 400,
-                    letterSpacing: '-0.02em',
-                    lineHeight: 1.1,
-                    margin: '0 0 12px',
-                    color: '#000000',
-                  }}
-                >
-                  Everything updates live from one calm dashboard.
-                </h2>
-                <p style={{ margin: '0 0 22px', color: '#4b5563', fontSize: 16, lineHeight: 1.6 }}>
-                  Edit copy, upload logos and gallery photos, update contact links, and embed your location map—published changes go live immediately.
-                </p>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <span className="badge badge-slate">Responsive Design</span>
-                  <span className="badge badge-slate">Google Map Embed</span>
-                  <span className="badge badge-slate">Razorpay Checkout</span>
-                </div>
-              </div>
+              How It Works
+            </span>
+            <h2 className="section-heading" style={{ marginBottom: 12 }}>
+              From sign-up to live custom URL in six steps
+            </h2>
+            <p style={{ margin: 0, color: '#4b5563', fontSize: 16, lineHeight: 1.55 }}>
+              Every step saves cleanly and keeps draft websites private until published.
+            </p>
+          </div>
 
-              <div
-                style={{
-                  borderRadius: 20,
-                  background: '#ffffff',
-                  border: '1px solid #e8e6e6',
-                  padding: 20,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 10,
-                }}
-              >
-                {[
-                  { title: 'Company Info & Media', tag: 'Ready' },
-                  { title: 'Industry Theme Styling', tag: 'Auto' },
-                  { title: 'Razorpay Verification', tag: 'Secure' },
-                  { title: 'Custom Public Link', tag: 'Live' },
-                ].map((row) => (
-                  <div
-                    key={row.title}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '12px 14px',
-                      borderRadius: 12,
-                      background: '#f1f5f9',
-                      fontSize: 14,
-                    }}
-                  >
-                    <span style={{ fontWeight: 500, color: '#000000' }}>{row.title}</span>
+          <div className="how-grid-6">
+            {[
+              {
+                num: 'Step 01',
+                title: 'Sign up & log in',
+                desc: 'Access your private workspace and manage your business website securely.',
+                icon: UserCheck,
+                to: isAuthenticated ? '/dashboard' : '/register',
+              },
+              {
+                num: 'Step 02',
+                title: 'Business details',
+                desc: 'Upload logo, leadership photo, gallery, and free Google Map location.',
+                icon: PenTool,
+                to: isAuthenticated ? '/business-form' : '/register',
+              },
+              {
+                num: 'Step 03',
+                title: 'Industry templates',
+                desc: 'Preview Basic, Standard, Professional, and Premium designs live.',
+                icon: LayoutGrid,
+                to: isAuthenticated ? '/templates' : '/register',
+              },
+              {
+                num: 'Step 04',
+                title: 'Razorpay checkout',
+                desc: 'Complete secure payment using UPI, card, netbanking, or wallet.',
+                icon: CreditCard,
+                to: isAuthenticated ? '/templates' : '/register',
+              },
+              {
+                num: 'Step 05',
+                title: 'Unique live URL',
+                desc: 'Instant collision-free public website link at /site/:slug.',
+                icon: Globe,
+                to: isAuthenticated ? '/dashboard' : '/register',
+              },
+              {
+                num: 'Step 06',
+                title: 'Edit anytime',
+                desc: 'Save updates from your dashboard and see them live right away.',
+                icon: Sparkles,
+                to: isAuthenticated ? '/business-form' : '/register',
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link key={item.num} to={item.to} className="how-step-card">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span className="how-step-icon">
+                      <Icon size={18} />
+                    </span>
                     <span
                       style={{
-                        padding: '3px 10px',
-                        borderRadius: 20,
-                        background: '#dff994',
-                        color: '#000000',
+                        fontFamily: 'var(--font-mono)',
                         fontSize: 12,
+                        color: '#6b7280',
                         fontWeight: 500,
                       }}
                     >
-                      {row.tag}
+                      {item.num}
                     </span>
                   </div>
-                ))}
-              </div>
-            </div>
+                  <div style={{ fontWeight: 600, fontSize: 17, color: '#0f172a', marginTop: 6 }}>
+                    {item.title}
+                  </div>
+                  <div style={{ fontSize: 14, color: '#4b5563', lineHeight: 1.55 }}>
+                    {item.desc}
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -351,7 +369,7 @@ export default function LandingPage() {
                 <span className="brand-icon" style={{ background: '#dff994', color: '#000000' }}>
                   <Layers size={15} />
                 </span>
-                SiteCraft
+                Sitehub
               </div>
               <p className="wx-footer-muted" style={{ margin: 0, lineHeight: 1.6 }}>
                 Multi-industry business website builder with dynamic theming, Razorpay checkout, and instant custom URL publishing.
@@ -373,7 +391,7 @@ export default function LandingPage() {
           </div>
           <div style={{ paddingTop: 24, display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
             <span className="wx-footer-muted" style={{ fontSize: 13 }}>
-              © {new Date().getFullYear()} SiteCraft. All rights reserved.
+              © {new Date().getFullYear()} Sitehub. All rights reserved.
             </span>
             <span className="wx-footer-muted" style={{ fontSize: 12, fontFamily: 'var(--font-mono)' }}>
               React · Express · MongoDB · Razorpay

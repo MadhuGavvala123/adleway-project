@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
-const TOKEN_KEY = 'sitecraft_auth_token';
+const TOKEN_KEY = 'sitehub_auth_token';
 
 export function getToken() {
   try {
@@ -25,7 +25,7 @@ const axiosInstance = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 30000,
+  timeout: 60000,
 });
 
 axiosInstance.interceptors.request.use(

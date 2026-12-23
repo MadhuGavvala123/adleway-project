@@ -12,12 +12,17 @@ import {
   CheckCircle2,
   Clock,
   Sparkles,
+  UserCheck,
+  PenTool,
+  LayoutGrid,
+  CreditCard,
 } from 'lucide-react';
 import { getMyWebsites } from '../api/website/websiteApi';
 import { getOrders } from '../api/orders/ordersApi';
+import { getIndustries } from '../api/themes/themesApi';
 import { useAuth } from '../context/AuthContext';
 import { formatINR, resolveMediaUrl } from '../utils/media';
-import { INDUSTRY_OPTIONS } from '../utils/industryIcons';
+import { DynamicIcon, INDUSTRY_OPTIONS } from '../utils/industryIcons';
 import Toast from '../components/Toast';
 
 function getIndustryLabel(key) {
@@ -29,6 +34,7 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const [website, setWebsite] = useState(null);
   const [orders, setOrders] = useState([]);
+  const [industries, setIndustries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState(null);
@@ -39,13 +45,24 @@ export default function DashboardPage() {
   };
 
   useEffect(() => {
-    Promise.all([getMyWebsites(), getOrders()])
-      .then(([webRes, ordRes]) => {
-        setWebsite(webRes.website || null);
-        setOrders(ordRes.orders || []);
-      })
-      .catch((err) => {
-        showToast(err.message || 'Could not load dashboard data.', 'error');
+    Promise.allSettled([getMyWebsites(), getOrders(), getIndustries()])
+      .then(([webRes, ordRes, indRes]) => {
+        if (webRes.status === 'fulfilled') {
+          setWebsite(webRes.value?.website || null);
+        }
+        if (ordRes.status === 'fulfilled') {
+          setOrders(ordRes.value?.orders || []);
+        }
+        if (indRes.status === 'fulfilled') {
+          setIndustries(indRes.value?.themes || []);
+        }
+        if (
+          webRes.status === 'rejected' &&
+          ordRes.status === 'rejected' &&
+          indRes.status === 'rejected'
+        ) {
+          showToast('Could not load dashboard data. Please check backend connection.', 'error');
+        }
       })
       .finally(() => setLoading(false));
   }, []);
@@ -80,58 +97,173 @@ export default function DashboardPage() {
       <div className="container" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 14 }}>
           <div>
-            <span className="eyebrow" style={{ fontSize: 11 }}>Dashboard</span>
-            <h1 style={{ margin: '6px 0 4px', fontSize: 32, fontWeight: 600, letterSpacing: '-0.02em' }}>Hello, {user?.name}</h1>
+            <span className="eyebrow" style={{ fontSize: 11 }}>Multi-Industry Website Builder</span>
+            <h1 style={{ margin: '6px 0 4px', fontSize: 32, fontWeight: 600, letterSpacing: '-0.02em' }}>
+              Client Dashboard
+            </h1>
             <p style={{ margin: 0, color: '#5a5a5a', fontSize: 14 }}>
-              Manage your business profile, choose a website plan, and update your live website anytime.
+              Welcome back, <strong>{user?.name}</strong>. Submit your business details and media, preview industry-themed templates, publish your custom URL, and edit live anytime.
             </p>
           </div>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <Link to="/business-form" className="btn btn-primary">
               <FileEdit size={16} />
-              {website ? 'Edit Details' : 'Create Business Profile'}
+              {website ? 'Edit Details' : 'Fill Business Details'}
             </Link>
             {website && (
               <Link to="/templates" className="btn btn-accent">
                 <Palette size={16} />
-                {website.is_published ? 'View / Upgrade Plan' : 'Choose Plan & Publish'}
+                {website.is_published ? 'View Templates & Plans' : 'Choose Template & Publish'}
               </Link>
             )}
           </div>
         </div>
 
-        <div className="card card-pad">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 16 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <CheckCircle2 size={20} color="#101585" />
-              <div>
-                <div style={{ fontSize: '0.76rem', color: '#64748b', fontWeight: 700 }}>ACCOUNT</div>
-                <div style={{ fontWeight: 700 }}>Active</div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              {website ? <CheckCircle2 size={20} color="#101585" /> : <Clock size={20} color="#5a5a5a" />}
-              <div>
-                <div style={{ fontSize: '0.76rem', color: '#64748b', fontWeight: 700 }}>BUSINESS PROFILE</div>
-                <div style={{ fontWeight: 700 }}>{website ? 'Saved' : 'Pending Details'}</div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              {website?.is_published ? <CheckCircle2 size={20} color="#101585" /> : <Clock size={20} color="#5a5a5a" />}
-              <div>
-                <div style={{ fontSize: '0.76rem', color: '#64748b', fontWeight: 700 }}>PLAN &amp; PAYMENT</div>
-                <div style={{ fontWeight: 700 }}>
-                  {website?.selected_tier ? `${website.selected_tier.toUpperCase()} Active` : 'Not Selected'}
-                </div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              {website?.is_published ? <Globe size={20} color="#101585" /> : <Clock size={20} color="#5a5a5a" />}
-              <div>
-                <div style={{ fontSize: '0.76rem', color: '#64748b', fontWeight: 700 }}>WEBSITE STATUS</div>
-                <div style={{ fontWeight: 700 }}>{website?.is_published ? 'Live Online' : 'Ready to Publish'}</div>
-              </div>
-            </div>
+        <div
+          style={{
+            background: 'linear-gradient(180deg, #f5f7fd 0%, #ffffff 100%)',
+            border: '1px solid #e8e6e6',
+            borderRadius: 20,
+            padding: '36px 28px',
+          }}
+        >
+          <div style={{ textAlign: 'center', maxWidth: 640, margin: '0 auto 28px' }}>
+            <span
+              style={{
+                display: 'inline-block',
+                padding: '5px 14px',
+                borderRadius: 50,
+                background: '#edf3fe',
+                color: '#101585',
+                fontSize: 11,
+                fontWeight: 600,
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+                marginBottom: 12,
+              }}
+            >
+              How It Works
+            </span>
+            <h2
+              style={{
+                fontFamily: 'var(--font-display)',
+                margin: '0 0 8px',
+                fontSize: 'clamp(1.6rem, 3vw, 2.25rem)',
+                fontWeight: 600,
+                letterSpacing: '-0.02em',
+                lineHeight: 1.12,
+                color: '#0f172a',
+              }}
+            >
+              From sign-up to live custom URL in six steps
+            </h2>
+            <p style={{ margin: 0, color: '#4b5563', fontSize: 14.5 }}>
+              Every step saves cleanly and keeps draft websites private until published.
+            </p>
+          </div>
+
+          <div className="how-grid-6">
+            {[
+              {
+                num: 'Step 01',
+                title: 'Sign up & log in',
+                desc: 'Access your private workspace and manage your business website securely.',
+                icon: UserCheck,
+                done: true,
+                to: '/dashboard',
+              },
+              {
+                num: 'Step 02',
+                title: 'Business details',
+                desc: 'Upload logo, leadership photo, gallery, and free Google Map location.',
+                icon: PenTool,
+                done: Boolean(website),
+                to: '/business-form',
+              },
+              {
+                num: 'Step 03',
+                title: 'Industry templates',
+                desc: 'Preview Basic, Standard, Professional, and Premium designs live.',
+                icon: LayoutGrid,
+                done: Boolean(website?.selected_tier),
+                to: '/templates',
+              },
+              {
+                num: 'Step 04',
+                title: 'Razorpay checkout',
+                desc: 'Complete secure payment using UPI, card, netbanking, or wallet.',
+                icon: CreditCard,
+                done: Boolean(website?.is_published),
+                to: '/templates',
+              },
+              {
+                num: 'Step 05',
+                title: 'Unique live URL',
+                desc: 'Instant collision-free public website link at /site/:slug.',
+                icon: Globe,
+                done: Boolean(website?.is_published && website?.slug),
+                to: website?.slug ? `/site/${website.slug}` : '/templates',
+                external: Boolean(website?.is_published && website?.slug),
+              },
+              {
+                num: 'Step 06',
+                title: 'Edit anytime',
+                desc: 'Save updates from your dashboard and see them live right away.',
+                icon: Sparkles,
+                done: false,
+                to: '/business-form',
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              const inner = (
+                <>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span className="how-step-icon">
+                      {item.done ? <Check size={18} /> : <Icon size={18} />}
+                    </span>
+                    <span
+                      style={{
+                        fontFamily: 'var(--font-mono)',
+                        fontSize: 12,
+                        color: item.done ? '#166aea' : '#6b7280',
+                        fontWeight: 500,
+                      }}
+                    >
+                      {item.num}
+                    </span>
+                  </div>
+                  <div style={{ fontWeight: 600, fontSize: 16, color: '#0f172a', marginTop: 4 }}>
+                    {item.title}
+                  </div>
+                  <div style={{ fontSize: 13.5, color: '#4b5563', lineHeight: 1.5 }}>
+                    {item.desc}
+                  </div>
+                </>
+              );
+
+              if (item.external) {
+                return (
+                  <a
+                    key={item.num}
+                    href={item.to}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`how-step-card ${item.done ? 'completed' : ''}`}
+                  >
+                    {inner}
+                  </a>
+                );
+              }
+              return (
+                <Link
+                  key={item.num}
+                  to={item.to}
+                  className={`how-step-card ${item.done ? 'completed' : ''}`}
+                >
+                  {inner}
+                </Link>
+              );
+            })}
           </div>
         </div>
 
@@ -288,6 +420,132 @@ export default function DashboardPage() {
             </div>
           </div>
         )}
+
+        <div className="card card-pad">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Palette size={18} color="#101585" />
+              <h3 style={{ margin: 0, fontSize: '1.08rem' }}>Industry Themes</h3>
+            </div>
+            <Link to={website ? '/templates' : '/business-form'} style={{ fontSize: 13, fontWeight: 500, color: '#166aea' }}>
+              {website ? 'Preview Templates →' : 'Choose in Business Form →'}
+            </Link>
+          </div>
+          {industries.length === 0 ? (
+            <div className="wx-grid-4">
+              {INDUSTRY_OPTIONS.map((opt) => {
+                const isSelected = website?.industry === opt.key;
+                return (
+                  <Link
+                    key={opt.key}
+                    to="/business-form"
+                    className="card card-hover"
+                    style={{
+                      padding: 18,
+                      borderColor: isSelected ? '#166aea' : undefined,
+                      borderWidth: isSelected ? 2 : 1,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 10,
+                    }}
+                  >
+                    <DynamicIcon name={opt.icon} size={22} style={{ color: '#101585' }} />
+                    <div style={{ fontWeight: 600, fontSize: 14, color: '#000000' }}>{opt.label}</div>
+                    {isSelected && <span className="badge badge-success">Active</span>}
+                  </Link>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="wx-grid-4">
+              {industries.map((ind) => {
+                const isSelected = website?.industry === ind.industry_key;
+                return (
+                  <Link
+                    key={ind.industry_key}
+                    to="/business-form"
+                    className="card card-hover"
+                    style={{
+                      overflow: 'hidden',
+                      padding: 12,
+                      borderColor: isSelected ? '#166aea' : undefined,
+                      borderWidth: isSelected ? 2 : 1,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 10,
+                    }}
+                  >
+                    <div
+                      style={{
+                        height: 118,
+                        borderRadius: '8.9px',
+                        overflow: 'hidden',
+                        position: 'relative',
+                      }}
+                    >
+                      <img
+                        src={ind.banner_image_url}
+                        alt={ind.industry_label}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      />
+                      <div
+                        style={{
+                          position: 'absolute',
+                          inset: 0,
+                          background: `linear-gradient(180deg, transparent 20%, ${ind.secondary_color}cc 100%)`,
+                          display: 'flex',
+                          alignItems: 'flex-end',
+                          justifyContent: 'space-between',
+                          padding: 10,
+                          color: '#ffffff',
+                        }}
+                      >
+                        <DynamicIcon name={ind.icons?.primary} size={20} />
+                        {isSelected && (
+                          <span
+                            style={{
+                              padding: '2px 8px',
+                              borderRadius: 20,
+                              background: '#dff994',
+                              color: '#000000',
+                              fontSize: 11,
+                              fontWeight: 600,
+                            }}
+                          >
+                            Active
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div style={{ padding: '0 2px' }}>
+                      <div style={{ fontWeight: 600, fontSize: 14, color: '#000000' }}>
+                        {ind.industry_label}
+                      </div>
+                      <div style={{ fontSize: 12, color: '#4b5563', marginTop: 2 }}>
+                        {ind.font_style}
+                      </div>
+                      <div style={{ display: 'flex', gap: 5, marginTop: 8 }}>
+                        {[ind.primary_color, ind.secondary_color, ind.accent_color].map((hex) => (
+                          <span
+                            key={hex}
+                            title={hex}
+                            style={{
+                              width: 14,
+                              height: 14,
+                              borderRadius: 50,
+                              background: hex,
+                              border: '1px solid rgba(0,0,0,0.08)',
+                            }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
         <div className="card card-pad">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>

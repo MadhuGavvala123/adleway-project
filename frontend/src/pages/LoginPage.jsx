@@ -33,7 +33,7 @@ export default function LoginPage() {
         <div style={{ marginBottom: 24 }}>
           <span className="eyebrow" style={{ fontSize: 11, marginBottom: 8 }}>Client Portal</span>
           <h1 style={{ margin: '0 0 6px', fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em' }}>
-            Log in to SiteCraft
+            Log in to Sitehub
           </h1>
           <p style={{ margin: 0, fontSize: 14, color: '#5a5a5a' }}>
             Manage your business website, plans, and live updates.
