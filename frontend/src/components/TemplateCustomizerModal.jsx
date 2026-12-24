@@ -275,7 +275,10 @@ export default function TemplateCustomizerModal({
           </aside>
 
           <div className="customizer-preview-pane">
-            <div className="wx-mockup-card" style={{ width: viewport === 'mobile' ? 390 : '100%', margin: '0 auto', transition: 'width 0.25s ease' }}>
+            <div
+              className={`wx-mockup-card ${viewport === 'mobile' ? 'site-mobile-force' : ''}`}
+              style={{ width: viewport === 'mobile' ? 390 : '100%', maxWidth: '100%', margin: '0 auto', transition: 'width 0.25s ease' }}
+            >
               <div className="wx-mockup-chrome">
                 <div className="wx-mockup-dots">
                   <span className="wx-mockup-dot" style={{ background: '#f87171' }} />

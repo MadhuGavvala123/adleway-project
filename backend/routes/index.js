@@ -4,7 +4,7 @@ var router = express.Router();
 router.get('/', function (_req, res) {
   res.json({
     success: true,
-    name: 'Sitehub Multi-Industry Website Builder API',
+    name: 'Buildit Multi-Industry Website Builder API',
     version: '1.0.0',
     status: 'online',
     endpoints: {

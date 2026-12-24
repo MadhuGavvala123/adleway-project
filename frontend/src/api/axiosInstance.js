@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
-const TOKEN_KEY = 'sitehub_auth_token';
+const TOKEN_KEY = 'buildit_auth_token';
 
 export function getToken() {
   try {

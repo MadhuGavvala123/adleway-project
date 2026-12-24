@@ -28,6 +28,10 @@ import {
   PhoneCall,
   Briefcase,
   Layers,
+  GraduationCap,
+  BookOpen,
+  Scissors,
+  Heart,
 } from 'lucide-react';
 
 const ICON_MAP = {
@@ -59,6 +63,10 @@ const ICON_MAP = {
   PhoneCall,
   Briefcase,
   Layers,
+  GraduationCap,
+  BookOpen,
+  Scissors,
+  Heart,
 };
 
 export function DynamicIcon({ name, size = 20, className = '', style }) {
@@ -71,4 +79,6 @@ export const INDUSTRY_OPTIONS = [
   { key: 'it-software', label: 'IT & Software', icon: 'Cpu' },
   { key: 'real-estate', label: 'Real Estate', icon: 'Building2' },
   { key: 'restaurant', label: 'Restaurant', icon: 'UtensilsCrossed' },
+  { key: 'education', label: 'Education & Training', icon: 'GraduationCap' },
+  { key: 'salon', label: 'Salon & Wellness', icon: 'Scissors' },
 ];

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { UploadCloud, X, Image as ImageIcon } from 'lucide-react';
 import { uploadImage } from '../api/upload/uploadApi';
 import { resolveMediaUrl } from '../utils/media';
@@ -14,7 +14,12 @@ export default function ImageUploadField({
 }) {
   const inputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
+  const [imgError, setImgError] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    setImgError(false);
+  }, [value]);
 
   const handleFile = async (file) => {
     if (!file) return;
@@ -44,16 +49,17 @@ export default function ImageUploadField({
     <div className="field">
       {label && <span className="label">{label}</span>}
       <div className="upload-box">
-        {value ? (
+        {value && !imgError ? (
           <img
             src={resolveMediaUrl(value)}
             alt={label || 'Uploaded preview'}
             className="upload-thumb"
+            onError={() => setImgError(true)}
             style={{ borderRadius: circular ? '999px' : '12px' }}
           />
         ) : (
           <div className="upload-thumb-placeholder" style={{ borderRadius: circular ? '999px' : '12px' }}>
-            <ImageIcon size={26} />
+            <ImageIcon size={24} />
           </div>
         )}
 

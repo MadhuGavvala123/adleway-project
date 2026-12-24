@@ -68,7 +68,7 @@ const businessProfileSchema = new mongoose.Schema(
       required: [true, 'Industry selection is required'],
       trim: true,
       lowercase: true,
-      enum: ['hospital', 'it-software', 'real-estate', 'restaurant'],
+      enum: ['hospital', 'it-software', 'real-estate', 'restaurant', 'education', 'salon'],
     },
     about_company: {
       type: String,

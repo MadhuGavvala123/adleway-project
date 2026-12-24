@@ -17,7 +17,7 @@ async function startServer() {
   try {
     await connectDB();
     await seedReferenceData();
-    console.log('Reference templates (4 tiers) & industry themes (4 industries) verified.');
+    console.log('Reference templates (4 tiers) & industry themes (6 industries) verified.');
   } catch (err) {
     console.error('Failed to connect to MongoDB on startup:', err.message);
     console.error('Please ensure MongoDB is running and MONGODB_URI in backend/.env is valid.');

@@ -6,7 +6,7 @@ export function resolveMediaUrl(url) {
   if (value.startsWith('http://') || value.startsWith('https://') || value.startsWith('data:') || value.startsWith('blob:')) {
     return value;
   }
-  if (value.startsWith('/uploads/') && API_BASE) {
+  if ((value.startsWith('/uploads/') || value.startsWith('/api/')) && API_BASE) {
     return `${API_BASE}${value}`;
   }
   return value;

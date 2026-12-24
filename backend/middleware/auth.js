@@ -1,7 +1,7 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'sitehub_dev_jwt_secret_2026';
+const JWT_SECRET = process.env.JWT_SECRET || 'buildit_dev_jwt_secret_2026';
 
 function signToken(user) {
   return jwt.sign(

@@ -260,7 +260,7 @@ export default function PremiumTemplate({ site, theme }) {
               boxShadow: '0 28px 64px rgba(0,0,0,0.32)',
             }}
           >
-            <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 0.7fr', gap: 10, marginBottom: 14 }}>
+            <div className="site-collage-grid" style={{ display: 'grid', gridTemplateColumns: '1.3fr 0.7fr', gap: 10, marginBottom: 14 }}>
               <img
                 src={theme.banner_image_url}
                 alt={site.company_name}

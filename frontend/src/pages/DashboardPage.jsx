@@ -28,6 +28,8 @@ const INDUSTRY_CHIP_STYLES = {
   'it-software': { bg: '#eaeeff', color: '#3730a3' },
   'real-estate': { bg: '#edf4ee', color: '#1f5f3b' },
   restaurant: { bg: '#fdf0e8', color: '#9a3412' },
+  education: { bg: '#eaf1ff', color: '#1d4ed8' },
+  salon: { bg: '#fcecf3', color: '#9d174d' },
 };
 
 function getPaymentMethodMeta(method) {

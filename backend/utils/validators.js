@@ -2,7 +2,7 @@ const { buildFreeMapEmbedUrl } = require('./mapEmbed');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^[+]?[\d\s\-().]{7,20}$/;
-const ALLOWED_INDUSTRIES = new Set(['hospital', 'it-software', 'real-estate', 'restaurant']);
+const ALLOWED_INDUSTRIES = new Set(['hospital', 'it-software', 'real-estate', 'restaurant', 'education', 'salon']);
 
 function isValidEmail(value) {
   return EMAIL_REGEX.test(String(value || '').trim());
@@ -15,7 +15,8 @@ function isValidPhone(value) {
 function isSafeUrl(value) {
   const v = String(value || '').trim();
   if (!v) return true;
-  if (v.startsWith('/uploads/') || v.startsWith('/')) return true;
+  if (v.startsWith('/uploads/') || v.startsWith('/api/') || v.startsWith('/')) return true;
+  if (/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(v)) return true;
   try {
     const parsed = new URL(v.startsWith('http') ? v : `https://${v}`);
     return parsed.protocol === 'http:' || parsed.protocol === 'https:';
@@ -50,7 +51,7 @@ function sanitizeAndValidateWebsitePayload(body = {}) {
   if (!company_name) errors.push('Company name is required.');
   if (!tagline) errors.push('Tagline is required.');
   if (!ALLOWED_INDUSTRIES.has(industry)) {
-    errors.push('Please select a valid industry (Hospital / Healthcare, IT & Software, Real Estate, or Restaurant).');
+    errors.push('Please select a valid industry (Hospital / Healthcare, IT & Software, Real Estate, Restaurant, Education & Training, or Salon & Wellness).');
   }
   if (!about_company) errors.push('About the Company description is required.');
 

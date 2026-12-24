@@ -81,8 +81,17 @@ export default function TemplatePreviewModal({ open, onClose, site, theme, templ
           </div>
         </div>
 
-        <div className="modal-body" style={{ background: '#e2e8f0', padding: 20 }}>
-          <div className="preview-viewport" style={{ width: VIEWPORTS[viewport] }}>
+        <div className="modal-body" style={{ background: '#e2e8f0', padding: viewport === 'mobile' ? 14 : 20 }}>
+          <div
+            className={`preview-viewport ${
+              viewport === 'mobile'
+                ? 'site-mobile-force'
+                : viewport === 'tablet'
+                ? 'site-tablet-force'
+                : ''
+            }`}
+            style={{ width: VIEWPORTS[viewport], maxWidth: '100%' }}
+          >
             <SiteRenderer site={site} theme={theme} tierKey={template.tier_key} isPreview />
           </div>
         </div>

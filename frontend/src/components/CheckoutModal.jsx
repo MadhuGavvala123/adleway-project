@@ -119,7 +119,7 @@ export default function CheckoutModal({ open, onClose, website, template, theme,
         key: orderRes.key_id,
         amount: orderRes.amount,
         currency: orderRes.currency || 'INR',
-        name: 'Sitehub',
+        name: 'Buildit',
         description: `${template.tier_name} Plan — ${website.company_name}`,
         order_id: orderRes.order_id,
         prefill: {

@@ -61,7 +61,7 @@ export default function PublicSitePage() {
             {error || 'This website has not been published yet or does not exist.'}
           </p>
           <Link to="/" className="btn btn-primary">
-            <ArrowLeft size={16} /> Back to Sitehub
+            <ArrowLeft size={16} /> Back to Buildit
           </Link>
         </div>
       </div>

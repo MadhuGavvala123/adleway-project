@@ -24,6 +24,8 @@ const INDUSTRY_BLURBS = {
   'it-software': 'Sharp engineering aesthetics built for case studies, SaaS metrics, and client trust.',
   'real-estate': 'Architectural visual storytelling tailored for properties, projects, and inquiries.',
   restaurant: 'Warm, appetizing presentation featuring signature dishes, ambience galleries, and reservations.',
+  education: 'Inspiring academic layouts highlighting courses, faculty mentors, student success, and admissions.',
+  salon: 'Serene beauty & wellness presentation crafted for treatments, lookbooks, bridal styling, and bookings.',
 };
 
 export default function LandingPage() {
@@ -373,7 +375,7 @@ export default function LandingPage() {
                 <span className="brand-icon">
                   <Layers size={15} />
                 </span>
-                Sitehub
+                Buildit
               </div>
               <p className="wx-footer-muted" style={{ margin: 0, lineHeight: 1.6 }}>
                 Multi-industry business website builder with live previews, custom styling, Razorpay checkout, and unique custom URL publishing.
@@ -395,7 +397,7 @@ export default function LandingPage() {
           </div>
           <div style={{ paddingTop: 22, display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
             <span className="wx-footer-muted" style={{ fontSize: 12.5 }}>
-              © {new Date().getFullYear()} Sitehub. All rights reserved.
+              © {new Date().getFullYear()} Buildit. All rights reserved.
             </span>
             <span className="wx-footer-muted" style={{ fontSize: 12, fontFamily: 'var(--font-mono)' }}>
               React · Express · MongoDB · Razorpay

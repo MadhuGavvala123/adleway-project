@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Save,
@@ -127,6 +127,79 @@ function profileToForm(w) {
   };
 }
 
+function getOrderWebsiteId(ord) {
+  if (!ord || !ord.website_id) return '';
+  return String(typeof ord.website_id === 'object' ? ord.website_id._id || '' : ord.website_id);
+}
+
+function findOrderSite(ord, drafts = []) {
+  if (!ord) return null;
+  if (ord.site_snapshot && typeof ord.site_snapshot === 'object' && ord.site_snapshot.company_name) {
+    return ord.site_snapshot;
+  }
+  const webId = getOrderWebsiteId(ord);
+  if (webId) {
+    const found = drafts.find((d) => String(d._id) === webId);
+    if (found) return found;
+  }
+  return null;
+}
+
+function findLatestPaidForIndustry(orders = [], industryKey) {
+  const target = String(industryKey || '').toLowerCase();
+  const matches = orders.filter(
+    (o) => String(o.site_snapshot?.industry || o.industry_key || '').toLowerCase() === target
+  );
+  if (matches.length === 0) return null;
+  return [...matches].sort((a, b) => {
+    const tA = new Date(a.updated_at || a.created_at || 0).getTime();
+    const tB = new Date(b.updated_at || b.created_at || 0).getTime();
+    return tB - tA;
+  })[0];
+}
+
+function ScaledSiteFrame({ baseWidth, containerWidth, className = '', children }) {
+  const innerRef = useRef(null);
+  const [contentHeight, setContentHeight] = useState(0);
+  const scale = Math.min(1, Math.max(0.2, containerWidth / baseWidth));
+
+  useEffect(() => {
+    const el = innerRef.current;
+    if (!el) return;
+    const measure = () => {
+      const next = el.scrollHeight || el.offsetHeight || 0;
+      if (next > 0) setContentHeight(next);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [baseWidth, containerWidth, children]);
+
+  return (
+    <div
+      style={{
+        width: '100%',
+        height: contentHeight > 0 ? Math.ceil(contentHeight * scale) : 'auto',
+        overflow: 'hidden',
+        position: 'relative',
+      }}
+    >
+      <div
+        ref={innerRef}
+        className={className}
+        style={{
+          width: baseWidth,
+          transform: `scale(${scale})`,
+          transformOrigin: 'top left',
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export default function BusinessFormPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -143,13 +216,16 @@ export default function BusinessFormPage() {
   const [slug, setSlug] = useState('');
   const [customThemes, setCustomThemes] = useState({});
   const [paidOrders, setPaidOrders] = useState([]);
+  const [draftProfiles, setDraftProfiles] = useState([]);
   const [selectedOrderId, setSelectedOrderId] = useState('');
   const [previewTier, setPreviewTier] = useState('standard');
   const [industryTheme, setIndustryTheme] = useState(null);
   const [industryList, setIndustryList] = useState([]);
   const [templatesList, setTemplatesList] = useState([]);
   const [previewViewport, setPreviewViewport] = useState('mobile');
+  const [previewWidth, setPreviewWidth] = useState(296);
   const [showPreview, setShowPreview] = useState(true);
+  const previewContainerRef = useRef(null);
   const [customizerOpen, setCustomizerOpen] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -206,17 +282,24 @@ export default function BusinessFormPage() {
     setSelectedOrderId('');
 
     if (isNewMode) {
-      loadOrders
-        .then((ordRes) => {
+      Promise.all([getMyWebsites().catch(() => ({ websites: [] })), loadOrders])
+        .then(([webRes, ordRes]) => {
           const ordersArr = (ordRes && Array.isArray(ordRes.orders) ? ordRes.orders : []).filter(
             (o) => o.payment_status === 'paid' && o.generated_slug
           );
           setPaidOrders(ordersArr);
+          setDraftProfiles(webRes?.websites || []);
+          const boughtIndustries = new Set(
+            ordersArr.map((o) => String(o.site_snapshot?.industry || o.industry_key || '').toLowerCase())
+          );
+          const firstUnbought =
+            INDUSTRY_OPTIONS.find((opt) => !boughtIndustries.has(opt.key))?.key || 'hospital';
           setExistingId(null);
           setIsPublished(false);
           setSlug('');
           setCustomThemes({});
-          setForm(EMPTY_FORM);
+          setDirty(false);
+          setForm({ ...EMPTY_FORM, industry: firstUnbought });
           setPreviewTier(
             queryPlan && ['basic', 'standard', 'professional', 'premium'].includes(queryPlan)
               ? queryPlan
@@ -232,9 +315,39 @@ export default function BusinessFormPage() {
         const ordersArr = (ordRes && Array.isArray(ordRes.orders) ? ordRes.orders : []).filter(
           (o) => o.payment_status === 'paid' && o.generated_slug
         );
+        const allDrafts = Array.isArray(res.websites) ? res.websites : res.website ? [res.website] : [];
         setPaidOrders(ordersArr);
+        setDraftProfiles(allDrafts);
 
-        if (res.website) {
+        if (ordersArr.length > 0) {
+          const latestPaid = [...ordersArr].sort((a, b) => {
+            const tA = new Date(a.updated_at || a.created_at || 0).getTime();
+            const tB = new Date(b.updated_at || b.created_at || 0).getTime();
+            return tB - tA;
+          })[0];
+          const orderSite = findOrderSite(latestPaid, allDrafts) || res.website;
+          setEditingOrder(latestPaid);
+          setEditingOrderOverrides(latestPaid.theme_overrides || null);
+          setSelectedOrderId(String(latestPaid._id));
+          setExistingId(null);
+          setIsPublished(true);
+          setSlug(latestPaid.generated_slug || '');
+          setPreviewTier(String(latestPaid.tier_key || queryPlan || 'basic').toLowerCase());
+          setForm(profileToForm(orderSite));
+          setDirty(false);
+          if (!latestPaid.site_snapshot && latestPaid._id) {
+            getOrderById(latestPaid._id)
+              .then((singleRes) => {
+                if (singleRes?.site) {
+                  setForm(profileToForm(singleRes.site));
+                }
+                if (singleRes?.theme_overrides) {
+                  setEditingOrderOverrides(singleRes.theme_overrides);
+                }
+              })
+              .catch(() => {});
+          }
+        } else if (res.website) {
           const w = res.website;
           setExistingId(w._id);
           setIsPublished(false);
@@ -248,16 +361,32 @@ export default function BusinessFormPage() {
             setPreviewTier(String(w.selected_tier).toLowerCase());
           }
           setForm(profileToForm(w));
+          setDirty(false);
         } else {
           setExistingId(null);
           setIsPublished(false);
           setSlug('');
           setForm(EMPTY_FORM);
+          setDirty(false);
         }
       })
       .catch((err) => setError(err.message || 'Could not load existing website data.'))
       .finally(() => setLoading(false));
   }, [queryOrderId, queryPlan, isNewMode]);
+
+  useEffect(() => {
+    const el = previewContainerRef.current;
+    if (!el || !showPreview) return;
+    const measure = () => {
+      if (el.clientWidth > 0) {
+        setPreviewWidth(el.clientWidth);
+      }
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [showPreview, previewViewport, loading]);
 
   useEffect(() => {
     let cancelled = false;
@@ -277,6 +406,54 @@ export default function BusinessFormPage() {
   const updateField = (key, value) => {
     setDirty(true);
     setForm((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleIndustryChange = async (nextIndustry) => {
+    if (nextIndustry === form.industry) return;
+    setError('');
+
+    const matchedOrder = findLatestPaidForIndustry(paidOrders, nextIndustry);
+    const label = INDUSTRY_OPTIONS.find((opt) => opt.key === nextIndustry)?.label || nextIndustry;
+
+    if (matchedOrder) {
+      let orderSite = findOrderSite(matchedOrder, draftProfiles);
+      setEditingOrder(matchedOrder);
+      setEditingOrderOverrides(matchedOrder.theme_overrides || null);
+      setSelectedOrderId(String(matchedOrder._id));
+      setExistingId(null);
+      setIsPublished(true);
+      setSlug(matchedOrder.generated_slug || '');
+      setPreviewTier(String(matchedOrder.tier_key || 'basic').toLowerCase());
+
+      if (orderSite) {
+        setForm(profileToForm({ ...orderSite, industry: nextIndustry }));
+      } else {
+        try {
+          const singleRes = await getOrderById(matchedOrder._id);
+          orderSite = singleRes?.site || null;
+          if (singleRes?.theme_overrides) {
+            setEditingOrderOverrides(singleRes.theme_overrides);
+          }
+          setForm(orderSite ? profileToForm({ ...orderSite, industry: nextIndustry }) : { ...EMPTY_FORM, industry: nextIndustry });
+        } catch {
+          setForm({ ...EMPTY_FORM, industry: nextIndustry });
+        }
+      }
+      setDirty(false);
+      showToast(`Loaded your ${label} details.`);
+      return;
+    }
+
+    setEditingOrder(null);
+    setEditingOrderOverrides(null);
+    setSelectedOrderId('');
+    setExistingId(null);
+    setIsPublished(false);
+    setSlug('');
+    setCustomThemes({});
+    setForm({ ...EMPTY_FORM, industry: nextIndustry });
+    setDirty(false);
+    showToast(`Started a fresh ${label} form.`);
   };
 
   const updateStat = (key, rawValue) => {
@@ -388,6 +565,11 @@ export default function BusinessFormPage() {
         }
       } else if (existingId) {
         res = await updateWebsite(existingId, payload);
+        if (res.website) {
+          setDraftProfiles((prev) =>
+            prev.map((d) => (String(d._id) === String(res.website._id) ? res.website : d))
+          );
+        }
         showToast(res.message || 'Details saved!');
         setDirty(false);
         if (goToTemplates) {
@@ -396,6 +578,9 @@ export default function BusinessFormPage() {
       } else {
         res = await createWebsite(payload);
         setExistingId(res.website._id);
+        if (res.website) {
+          setDraftProfiles((prev) => [res.website, ...prev]);
+        }
         showToast(res.message || 'New business details saved!');
         setDirty(false);
         if (goToTemplates) {
@@ -537,7 +722,9 @@ export default function BusinessFormPage() {
   return (
     <div className="studio-shell">
       <div className="studio-container">
-        <div className={`studio-grid ${showPreview ? '' : 'no-preview'}`}>
+        <div
+          className={`studio-grid ${showPreview ? (previewViewport === 'desktop' ? 'desktop-preview' : '') : 'no-preview'}`}
+        >
           <aside className="studio-sidebar">
             {sections.map((sec, idx) => {
               const isDone = completionChecks[idx];
@@ -606,7 +793,7 @@ export default function BusinessFormPage() {
                       id="industry-select"
                       className="select"
                       value={form.industry}
-                      onChange={(e) => updateField('industry', e.target.value)}
+                      onChange={(e) => handleIndustryChange(e.target.value)}
                     >
                       {INDUSTRY_OPTIONS.map((opt) => (
                         <option key={opt.key} value={opt.key}>
@@ -618,12 +805,15 @@ export default function BusinessFormPage() {
                       {INDUSTRY_OPTIONS.map((opt) => {
                         const active = form.industry === opt.key;
                         const matched = industryList.find((t) => t.industry_key === opt.key);
+                        const hasPaidForIndustry = paidOrders.some(
+                          (o) => String(o.site_snapshot?.industry || o.industry_key || '').toLowerCase() === opt.key
+                        );
                         return (
                           <button
                             key={opt.key}
                             type="button"
                             className={`industry-visual-card ${active ? 'active' : ''}`}
-                            onClick={() => updateField('industry', opt.key)}
+                            onClick={() => handleIndustryChange(opt.key)}
                           >
                             <div className="industry-ill-wrap">
                               {matched?.banner_image_url ? (
@@ -631,6 +821,12 @@ export default function BusinessFormPage() {
                                   src={matched.banner_image_url}
                                   alt={opt.label}
                                   className="industry-photo-img"
+                                  onError={(e) => {
+                                    const fallback = matched.secondary_banner_url || matched.gallery_images?.[0]?.url || '';
+                                    if (fallback && e.currentTarget.src !== fallback) {
+                                      e.currentTarget.src = fallback;
+                                    }
+                                  }}
                                 />
                               ) : (
                                 <div
@@ -643,6 +839,9 @@ export default function BusinessFormPage() {
                                 </div>
                               )}
                               <div className="industry-photo-scrim" />
+                              {hasPaidForIndustry && (
+                                <span className="industry-saved-badge">Live</span>
+                              )}
                             </div>
                             <div className="industry-visual-label">
                               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
@@ -929,7 +1128,10 @@ export default function BusinessFormPage() {
                         <img
                           src={resolveMediaUrl(img.url)}
                           alt={img.caption || `Gallery ${idx + 1}`}
-                          style={{ width: '100%', height: 148, objectFit: 'cover', borderRadius: 10, marginBottom: 8 }}
+                          style={{ width: '100%', height: 148, objectFit: 'cover', borderRadius: 10, marginBottom: 8, background: '#f1f3f5' }}
+                          onError={(e) => {
+                            e.currentTarget.style.opacity = '0.35';
+                          }}
                         />
                         <input
                           className="input"
@@ -1444,16 +1646,20 @@ export default function BusinessFormPage() {
 
               {previewViewport === 'mobile' ? (
                 <div className="phone-frame">
-                  <div className="phone-frame-screen">
+                  <div className="phone-frame-screen" ref={previewContainerRef}>
                     {mergedPreviewTheme ? (
-                      <div className="phone-frame-scale">
+                      <ScaledSiteFrame
+                        baseWidth={390}
+                        containerWidth={previewWidth}
+                        className="site-mobile-force"
+                      >
                         <SiteRenderer
                           site={previewSite}
                           theme={mergedPreviewTheme}
                           tierKey={activeTierKey}
                           isPreview
                         />
-                      </div>
+                      </ScaledSiteFrame>
                     ) : (
                       <div style={{ padding: 36, textAlign: 'center', color: '#64748b', fontSize: 13 }}>
                         Loading preview...
@@ -1473,16 +1679,19 @@ export default function BusinessFormPage() {
                       /site/{activeLiveSlug || 'preview'}
                     </div>
                   </div>
-                  <div className="desktop-preview-screen">
+                  <div className="desktop-preview-screen" ref={previewContainerRef}>
                     {mergedPreviewTheme ? (
-                      <div className="desktop-preview-scale">
+                      <ScaledSiteFrame
+                        baseWidth={1120}
+                        containerWidth={previewWidth}
+                      >
                         <SiteRenderer
                           site={previewSite}
                           theme={mergedPreviewTheme}
                           tierKey={activeTierKey}
                           isPreview
                         />
-                      </div>
+                      </ScaledSiteFrame>
                     ) : (
                       <div style={{ padding: 36, textAlign: 'center', color: '#64748b', fontSize: 13 }}>
                         Loading preview...

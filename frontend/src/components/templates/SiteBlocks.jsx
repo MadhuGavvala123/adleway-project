@@ -8,6 +8,8 @@ import {
   ExternalLink,
   Share2,
   CheckCircle2,
+  Menu,
+  X,
 } from 'lucide-react';
 import { DynamicIcon } from '../../utils/industryIcons';
 import { resolveMediaUrl } from '../../utils/media';
@@ -60,13 +62,15 @@ export function BrandLogo({ site, theme, light = false, size = 42 }) {
 }
 
 export function SiteNavbar({ site, theme, navItems = [], variant = 'light' }) {
+  const [open, setOpen] = React.useState(false);
   const isDark = variant === 'dark';
   return (
     <nav
+      className="site-navbar-root"
       style={{
         background: isDark ? theme.secondary_color : '#ffffff',
         borderBottom: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(15,23,42,0.08)',
-        padding: '14px 24px',
+        padding: '12px 20px',
         position: 'sticky',
         top: 0,
         zIndex: 20,
@@ -78,27 +82,29 @@ export function SiteNavbar({ site, theme, navItems = [], variant = 'light' }) {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 16,
-          flexWrap: 'wrap',
+          gap: 12,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <BrandLogo site={site} theme={theme} light={isDark} size={38} />
-          <div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+          <BrandLogo site={site} theme={theme} light={isDark} size={36} />
+          <div style={{ minWidth: 0 }}>
             <div
               style={{
                 fontFamily: theme.heading_font,
                 fontWeight: 800,
-                fontSize: '1.08rem',
+                fontSize: '1.02rem',
                 color: isDark ? '#fff' : theme.text_color,
                 lineHeight: 1.15,
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
               }}
             >
               {site.company_name || 'Your Business Name'}
             </div>
             <div
               style={{
-                fontSize: '0.74rem',
+                fontSize: '0.72rem',
                 color: isDark ? theme.accent_color : theme.primary_color,
                 fontWeight: 600,
               }}
@@ -108,7 +114,7 @@ export function SiteNavbar({ site, theme, navItems = [], variant = 'light' }) {
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
+        <div className="site-nav-desktop">
           {navItems.map((item) => (
             <a
               key={item.href}
@@ -142,7 +148,67 @@ export function SiteNavbar({ site, theme, navItems = [], variant = 'light' }) {
             </a>
           )}
         </div>
+
+        <button
+          type="button"
+          className="site-nav-hamburger"
+          onClick={() => setOpen((prev) => !prev)}
+          aria-label={open ? 'Close menu' : 'Open menu'}
+          style={{
+            color: isDark ? '#fff' : theme.text_color,
+            borderColor: isDark ? 'rgba(255,255,255,0.22)' : 'rgba(15,23,42,0.14)',
+          }}
+        >
+          {open ? <X size={18} /> : <Menu size={18} />}
+        </button>
       </div>
+
+      {open && (
+        <div
+          className="site-nav-mobile-drawer"
+          style={{
+            borderTop: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(15,23,42,0.08)',
+          }}
+        >
+          {navItems.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              onClick={() => setOpen(false)}
+              style={{
+                fontSize: '0.92rem',
+                fontWeight: 600,
+                color: isDark ? '#fff' : theme.text_color,
+                padding: '8px 4px',
+              }}
+            >
+              {item.label}
+            </a>
+          ))}
+          {site.contact?.phone && (
+            <a
+              href={`tel:${site.contact.phone}`}
+              onClick={() => setOpen(false)}
+              style={{
+                background: isDark ? theme.accent_color : theme.primary_color,
+                color: '#fff',
+                padding: '10px 14px',
+                borderRadius: 10,
+                fontSize: '0.88rem',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                marginTop: 4,
+              }}
+            >
+              <Phone size={14} />
+              {theme.labels?.cta_primary || 'Call Us'}
+            </a>
+          )}
+        </div>
+      )}
     </nav>
   );
 }
@@ -243,7 +309,7 @@ export function AboutSection({ site, theme, variant = 'single', id = 'about' }) 
         </div>
 
         {variant === 'collage' ? (
-          <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: 14, alignItems: 'stretch' }}>
+          <div className="site-collage-grid" style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: 14, alignItems: 'stretch' }}>
             <img
               src={mainImg}
               alt={theme.industry_label}
@@ -493,6 +559,7 @@ export function StatsSection({ site, theme, dark = false }) {
     >
       <div className="site-inner">
         <div
+          className="site-stats-grid"
           style={{
             display: 'grid',
             gridTemplateColumns: `repeat(${Math.min(cards.length, 4)}, minmax(0, 1fr))`,
@@ -545,11 +612,16 @@ export function StatsSection({ site, theme, dark = false }) {
 export function FounderSection({ site, theme, dark = false, id = 'founder' }) {
   const [imgError, setImgError] = React.useState(false);
   const photo = resolveMediaUrl(site.founder_photo_url);
+
+  React.useEffect(() => {
+    setImgError(false);
+  }, [photo]);
+
   return (
     <section id={id} className="site-section" style={{ background: '#fff' }}>
       <div className="site-inner">
         <div
-          className="site-grid-2"
+          className="site-grid-2 site-founder-card"
           style={{
             background: dark ? theme.secondary_color : theme.surface_color,
             color: dark ? '#fff' : theme.text_color,
@@ -568,8 +640,9 @@ export function FounderSection({ site, theme, dark = false, id = 'founder' }) {
                 alt={site.founder_name || 'Founder'}
                 onError={() => setImgError(true)}
                 style={{
-                  width: 260,
-                  height: 260,
+                  width: '100%',
+                  maxWidth: 260,
+                  aspectRatio: '1 / 1',
                   borderRadius: 22,
                   objectFit: 'cover',
                   border: dark ? `4px solid ${theme.accent_color}` : '5px solid #fff',
@@ -579,8 +652,9 @@ export function FounderSection({ site, theme, dark = false, id = 'founder' }) {
             ) : (
               <div
                 style={{
-                  width: 260,
-                  height: 260,
+                  width: '100%',
+                  maxWidth: 260,
+                  aspectRatio: '1 / 1',
                   borderRadius: 22,
                   background: dark ? 'rgba(255,255,255,0.1)' : `${theme.primary_color}18`,
                   color: dark ? theme.accent_color : theme.primary_color,

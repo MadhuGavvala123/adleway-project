@@ -47,7 +47,7 @@ export default function RegisterPage() {
               <span className="brand-icon">
                 <Layers size={15} />
               </span>
-              <span>Sitehub</span>
+              <span>Buildit</span>
             </Link>
             <h2 className="auth-brand-title">
               Launch your business website in minutes.
@@ -60,7 +60,7 @@ export default function RegisterPage() {
           <ul className="auth-brand-list">
             <li>
               <span className="auth-brand-check"><Check size={12} strokeWidth={3} /></span>
-              Hospital, IT, Real Estate &amp; Restaurant themes
+              Hospital, IT, Real Estate, Restaurant, Education &amp; Salon themes
             </li>
             <li>
               <span className="auth-brand-check"><Check size={12} strokeWidth={3} /></span>
