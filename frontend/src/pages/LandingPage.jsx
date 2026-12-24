@@ -18,6 +18,7 @@ import { getIndustries, getTemplates } from '../api/themes/themesApi';
 import { DynamicIcon } from '../utils/industryIcons';
 import { formatINR } from '../utils/media';
 import { useAuth } from '../context/AuthContext';
+import heroShowcaseImg from '../assets/buildit-hero.jpg';
 
 const INDUSTRY_BLURBS = {
   hospital: 'Patient-first layouts with department showcases, doctor profiles, and map directions.',
@@ -46,52 +47,65 @@ export default function LandingPage() {
     <div className="lp-root">
       <section className="lp-hero">
         <div className="lp-hero-grid-bg" aria-hidden="true" />
-        <div className="container lp-hero-inner">
-          <span className="lp-pill-badge">
-            <Sparkles size={13} />
-            Multi-Industry Website Builder
-          </span>
-          <h1 className="lp-hero-title">
-            Build &amp; publish your
-            <br />
-            <span className="lp-hero-accent">business website</span>
-          </h1>
-          <p className="lp-hero-sub">
-            Add your business details once, customize industry-tailored templates with live previews, pay securely with Razorpay, and go live instantly on your own unique URL.
-          </p>
+        <div className="lp-container lp-hero-split">
+          <div className="lp-hero-copy">
+            <span className="lp-pill-badge">
+              <Sparkles size={13} />
+              Multi-Industry Website Builder
+            </span>
+            <h1 className="lp-hero-title">
+              Build &amp; publish your
+              <br />
+              <span className="lp-hero-accent">business website</span>
+            </h1>
+            <p className="lp-hero-sub">
+              Add your business details once, customize industry-tailored templates with live previews, pay securely with Razorpay, and go live instantly on your own unique URL.
+            </p>
 
-          <div className="lp-hero-cta">
-            <Link to={isAuthenticated ? '/dashboard' : '/register'} className="btn btn-primary btn-lg lp-btn-glow">
-              {isAuthenticated ? 'Open Workspace' : 'Start building free'}
-              <ArrowRight size={17} />
-            </Link>
-            <Link to={isAuthenticated ? '/templates' : '/login'} className="btn btn-secondary btn-lg">
-              {isAuthenticated ? 'Browse Templates' : 'Log in'}
-            </Link>
+            <div className="lp-hero-cta">
+              <Link to={isAuthenticated ? '/dashboard' : '/register'} className="btn btn-primary btn-lg lp-btn-glow">
+                {isAuthenticated ? 'Open Workspace' : 'Start building free'}
+                <ArrowRight size={17} />
+              </Link>
+              <Link to={isAuthenticated ? '/templates' : '/login'} className="btn btn-secondary btn-lg">
+                {isAuthenticated ? 'Browse Templates' : 'Log in'}
+              </Link>
+            </div>
+
+            <div className="lp-trust-strip">
+              <span className="lp-trust-item">
+                <Palette size={14} /> Custom colors &amp; layouts
+              </span>
+              <span className="lp-trust-divider" />
+              <span className="lp-trust-item">
+                <ShieldCheck size={14} /> Razorpay checkout
+              </span>
+              <span className="lp-trust-divider" />
+              <span className="lp-trust-item">
+                <Globe size={14} /> Unique URL per plan
+              </span>
+              <span className="lp-trust-divider" />
+              <span className="lp-trust-item">
+                <Zap size={14} /> Instant live editing
+              </span>
+            </div>
           </div>
 
-          <div className="lp-trust-strip">
-            <span className="lp-trust-item">
-              <Palette size={15} /> Custom colors &amp; layouts
-            </span>
-            <span className="lp-trust-divider" />
-            <span className="lp-trust-item">
-              <ShieldCheck size={15} /> Razorpay verified checkout
-            </span>
-            <span className="lp-trust-divider" />
-            <span className="lp-trust-item">
-              <Globe size={15} /> Unique URL per plan
-            </span>
-            <span className="lp-trust-divider" />
-            <span className="lp-trust-item">
-              <Zap size={15} /> Instant live editing
-            </span>
+          <div className="lp-hero-visual">
+            <div className="lp-hero-glow" aria-hidden="true" />
+            <div className="lp-hero-img-frame">
+              <img
+                src={heroShowcaseImg}
+                alt="Buildit multi-industry website builder displayed across laptop and smartphone"
+                className="lp-hero-img"
+              />
+            </div>
           </div>
         </div>
       </section>
 
       <section className="lp-section lp-section-white">
-        <div className="container">
+        <div className="lp-container">
           <div className="lp-section-head lp-center">
             <span className="eyebrow" style={{ marginBottom: 14 }}>How It Works</span>
             <h2 className="section-heading">From sign-up to live URL in six clear steps</h2>
@@ -191,7 +205,7 @@ export default function LandingPage() {
 
       {industries.length > 0 && (
         <section className="lp-section lp-section-soft">
-          <div className="container">
+          <div className="lp-container">
             <div className="lp-split-head">
               <div>
                 <span className="eyebrow" style={{ marginBottom: 14 }}>Industries</span>
@@ -253,7 +267,7 @@ export default function LandingPage() {
       )}
 
       <section className="lp-section lp-section-white">
-        <div className="container wx-split">
+        <div className="lp-container wx-split">
           <div>
             <span className="eyebrow" style={{ marginBottom: 14 }}>Built for speed</span>
             <h2 className="section-heading" style={{ marginBottom: 14 }}>
@@ -295,7 +309,7 @@ export default function LandingPage() {
 
       {templates.length > 0 && (
         <section className="lp-section lp-section-soft">
-          <div className="container">
+          <div className="lp-container">
             <div className="lp-section-head lp-center">
               <span className="eyebrow" style={{ marginBottom: 14 }}>Pricing</span>
               <h2 className="section-heading">Simple one-time plans</h2>
@@ -351,7 +365,7 @@ export default function LandingPage() {
       )}
 
       <section className="lp-cta-band">
-        <div className="container lp-cta-inner">
+        <div className="lp-container lp-cta-inner">
           <div style={{ maxWidth: 620 }}>
             <h2 className="section-heading" style={{ color: '#ffffff', fontSize: 'clamp(1.85rem, 3.2vw, 2.55rem)' }}>
               Ready to put your business online?
@@ -368,7 +382,7 @@ export default function LandingPage() {
       </section>
 
       <footer className="wx-footer">
-        <div className="container">
+        <div className="lp-container">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 32, paddingBottom: 36, borderBottom: '1px solid #262a33' }}>
             <div style={{ maxWidth: 360 }}>
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: 9, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 18, color: '#ffffff', marginBottom: 10 }}>
