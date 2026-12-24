@@ -31,12 +31,12 @@ export default function LoginPage() {
     <div className="auth-wrap">
       <div className="card auth-card">
         <div style={{ marginBottom: 24 }}>
-          <span className="eyebrow" style={{ fontSize: 11, marginBottom: 8 }}>Client Portal</span>
-          <h1 style={{ margin: '0 0 6px', fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em' }}>
+          <span className="eyebrow" style={{ marginBottom: 12 }}>Client Portal</span>
+          <h1 style={{ fontFamily: 'var(--font-display)', margin: '0 0 6px', fontSize: 26, fontWeight: 700, letterSpacing: '-0.025em' }}>
             Log in to Sitehub
           </h1>
-          <p style={{ margin: 0, fontSize: 14, color: '#5a5a5a' }}>
-            Manage your business website, plans, and live updates.
+          <p style={{ margin: 0, fontSize: 14, color: '#5f6672' }}>
+            Manage your business websites, plans, and live updates.
           </p>
         </div>
 

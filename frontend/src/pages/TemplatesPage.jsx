@@ -7,14 +7,16 @@ import {
   ExternalLink,
   Copy,
   PartyPopper,
-  FileEdit,
   CreditCard,
+  Palette,
 } from 'lucide-react';
-import { getMyWebsites } from '../api/website/websiteApi';
+import { getMyWebsites, patchWebsite } from '../api/website/websiteApi';
 import { getIndustryTheme } from '../api/themes/themesApi';
 import { formatINR } from '../utils/media';
+import { mergeThemeOverrides, hasActiveOverrides } from '../utils/themeMerge';
 import SiteRenderer from '../components/templates/SiteRenderer';
 import TemplatePreviewModal from '../components/TemplatePreviewModal';
+import TemplateCustomizerModal from '../components/TemplateCustomizerModal';
 import CheckoutModal from '../components/CheckoutModal';
 import Toast from '../components/Toast';
 
@@ -116,7 +118,10 @@ export default function TemplatesPage() {
   const [templates, setTemplates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [previewTemplate, setPreviewTemplate] = useState(null);
+  const [customizeTemplate, setCustomizeTemplate] = useState(null);
   const [checkoutTemplate, setCheckoutTemplate] = useState(null);
+  const [checkoutOverrides, setCheckoutOverrides] = useState(null);
+  const [customThemes, setCustomThemes] = useState({});
   const [publishedResult, setPublishedResult] = useState(null);
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState(null);
@@ -131,6 +136,7 @@ export default function TemplatesPage() {
       .then(async (res) => {
         const w = res.website || null;
         setWebsite(w);
+        setCustomThemes((w && w.custom_themes && typeof w.custom_themes === 'object') ? w.custom_themes : {});
         const industryKey = (w && w.industry) || 'hospital';
         const themeRes = await getIndustryTheme(industryKey);
         setTheme(themeRes.theme);
@@ -140,20 +146,53 @@ export default function TemplatesPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const handleSelectPlan = (tpl) => {
+  const handleSaveCustomization = async (tierKey, overrides, options = {}) => {
+    const cleaned = overrides && typeof overrides === 'object' ? { ...overrides } : {};
+    const nextMap = { ...customThemes };
+    if (hasActiveOverrides(cleaned)) {
+      nextMap[tierKey] = cleaned;
+    } else {
+      delete nextMap[tierKey];
+    }
+    setCustomThemes(nextMap);
+
+    if (website && website._id) {
+      try {
+        const res = await patchWebsite(website._id, { custom_themes: nextMap });
+        if (res.website) setWebsite(res.website);
+        if (!options.silent) {
+          showToast('Style customization saved!');
+        }
+      } catch (err) {
+        if (!options.silent) {
+          showToast(err.message || 'Could not save customization.', 'error');
+        }
+      }
+    } else if (!options.silent) {
+      showToast('Style applied to preview! Save your business details to publish it.');
+    }
+  };
+
+  const handleSelectPlan = (tpl, explicitOverrides = null) => {
     if (!website) {
       showToast('Please save your business details first to publish this plan.');
       navigate('/business-form');
       return;
     }
+    const chosen = explicitOverrides || customThemes[tpl.tier_key] || null;
+    setCheckoutOverrides(chosen);
     setCheckoutTemplate(tpl);
   };
 
   const handleCheckoutSuccess = (res) => {
     setCheckoutTemplate(null);
+    setCheckoutOverrides(null);
     setWebsite(res.website);
+    if (res.website?.custom_themes) {
+      setCustomThemes(res.website.custom_themes);
+    }
     setPublishedResult(res);
-    showToast('Payment successful! Your website is now live.');
+    showToast('Payment successful! Your unique live URL is ready.');
   };
 
   const copyUrl = async (slug) => {
@@ -183,23 +222,40 @@ export default function TemplatesPage() {
 
   return (
     <div className="page-shell">
-      <div className="container" style={{ display: 'flex', flexDirection: 'column', gap: 26 }}>
+      <div className="container" style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
         <div>
-          <span className="eyebrow" style={{ fontSize: 11 }}>Templates &amp; Plans</span>
-          <h1 style={{ margin: '6px 0 4px', fontSize: 32, fontWeight: 600, letterSpacing: '-0.02em' }}>
-            Choose Your Website Plan
+          <h1
+            style={{
+              fontFamily: 'var(--font-display)',
+              margin: '0 0 8px',
+              fontSize: 'clamp(1.9rem, 3.2vw, 2.6rem)',
+              fontWeight: 700,
+              letterSpacing: '-0.03em',
+              color: '#111318',
+            }}
+          >
+            {website?.is_published ? 'Upgrade your template' : 'Choose your template'}
           </h1>
-          <p style={{ margin: 0, color: '#5a5a5a', fontSize: 14 }}>
-            {website ? (
-              <>
-                Personalized live previews in <strong>{theme?.industry_label}</strong> for{' '}
-                <strong>{website.company_name}</strong>.
-              </>
-            ) : (
-              <>
-                Live preview in <strong>{theme?.industry_label}</strong>. Fill your business details anytime to personalize these with your own brand.
-              </>
-            )}
+          <p style={{ margin: 0, color: '#5f6672', fontSize: 15, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <span
+              style={{
+                width: 9,
+                height: 9,
+                borderRadius: 999,
+                background: theme?.primary_color || '#111318',
+                display: 'inline-block',
+              }}
+            />
+            <span>
+              Themed for <strong style={{ color: '#111318' }}>{theme?.industry_label || 'your industry'}</strong>
+              {website?.company_name ? `, with ${website.company_name}'s details.` : ', with live interactive previews.'}
+            </span>
+            <Link
+              to="/business-form"
+              style={{ color: '#111318', textDecoration: 'underline', textUnderlineOffset: 3, fontWeight: 500 }}
+            >
+              Change industry
+            </Link>
           </p>
         </div>
 
@@ -256,139 +312,92 @@ export default function TemplatesPage() {
           </div>
         )}
 
-        {theme && (
-          <div
-            className="card"
-            style={{
-              padding: '14px 20px',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: 12,
-              borderLeft: `5px solid ${theme.primary_color}`,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div style={{ display: 'flex', gap: 5 }}>
-                {[theme.primary_color, theme.secondary_color, theme.accent_color].map((color) => (
-                  <span
-                    key={color}
-                    style={{
-                      width: 22,
-                      height: 22,
-                      borderRadius: 999,
-                      background: color,
-                      border: '1px solid rgba(15,23,42,0.12)',
-                    }}
-                  />
-                ))}
-              </div>
-              <div>
-                <strong style={{ fontSize: '0.94rem' }}>{theme.industry_label} Theme</strong>
-                <div style={{ fontSize: '0.8rem', color: '#64748b' }}>Typography tone: {theme.font_style}</div>
-              </div>
-            </div>
-            <Link to="/business-form" className="btn btn-ghost btn-sm">
-              <FileEdit size={14} /> {website ? 'Edit Business Details' : 'Fill Business Details'}
-            </Link>
-          </div>
-        )}
-
         <div className="templates-grid">
           {templates.map((tpl) => {
             const isCurrent = Boolean(website?.is_published && website?.selected_tier === tpl.tier_key);
+            const tierOverrides = customThemes[tpl.tier_key] || null;
+            const isCustomized = hasActiveOverrides(tierOverrides);
+            const mergedCardTheme = mergeThemeOverrides(theme, tierOverrides);
             return (
               <div
                 key={tpl.tier_key}
-                className="card template-card card-hover"
-                style={{
-                  borderColor: isCurrent ? '#166aea' : tpl.tier_key === 'professional' ? '#166aea' : undefined,
-                  borderWidth: isCurrent || tpl.tier_key === 'professional' ? 2 : 1,
-                }}
+                className={`template-card ${isCurrent ? 'is-current' : ''}`}
               >
-                <div className="template-mini-preview">
+                <div className="template-mini-preview" onClick={() => setPreviewTemplate(tpl)} style={{ cursor: 'pointer' }}>
                   <div className="template-mini-scale">
-                    <SiteRenderer site={displaySite} theme={theme} tierKey={tpl.tier_key} />
+                    <SiteRenderer site={displaySite} theme={mergedCardTheme} tierKey={tpl.tier_key} />
                   </div>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    style={{
-                      position: 'absolute',
-                      bottom: 12,
-                      right: 12,
-                      boxShadow: '0 6px 18px rgba(15,23,42,0.2)',
-                    }}
-                    onClick={() => setPreviewTemplate(tpl)}
-                  >
-                    <Eye size={15} /> Live Preview
-                  </button>
-                  {isCurrent && (
-                    <span
-                      className="badge badge-success"
-                      style={{ position: 'absolute', top: 12, left: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.2)' }}
-                    >
-                      ACTIVE PLAN
-                    </span>
-                  )}
+                  <div style={{ position: 'absolute', top: 12, left: 12, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    {isCurrent && (
+                      <span className="badge badge-success" style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+                        Current plan
+                      </span>
+                    )}
+                    {isCustomized && (
+                      <span className="badge badge-soft-blue" style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}>
+                        <Palette size={11} /> Customized
+                      </span>
+                    )}
+                  </div>
                 </div>
 
-                <div style={{ padding: 22, display: 'flex', flexDirection: 'column', flex: 1 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <h3 style={{ margin: 0, fontSize: '1.25rem' }}>{tpl.tier_name}</h3>
-                        <span className={`badge ${tpl.tier_key === 'professional' ? 'badge-brand' : 'badge-slate'}`}>
-                          {tpl.badge}
-                        </span>
-                      </div>
-                      <p style={{ margin: '6px 0 0', fontSize: '0.86rem', color: '#475569' }}>{tpl.description}</p>
-                    </div>
-                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                      <div style={{ fontSize: 24, fontWeight: 600, color: '#080808', letterSpacing: '-0.02em' }}>
-                        {formatINR(tpl.price)}
-                      </div>
-                      <span style={{ fontSize: '0.72rem', color: '#64748b' }}>One-time payment</span>
+                <div className="template-card-body">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
+                    <h3 style={{ fontFamily: 'var(--font-display)', margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: '#111318' }}>
+                      {tpl.tier_name}
+                    </h3>
+                    <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 700, color: '#111318', letterSpacing: '-0.02em' }}>
+                      {formatINR(tpl.price).replace('/-', '')}
                     </div>
                   </div>
+                  <p style={{ margin: '6px 0 16px', fontSize: 14, color: '#5f6672', lineHeight: 1.5 }}>
+                    {tpl.description}
+                  </p>
 
                   <ul
                     style={{
                       listStyle: 'none',
                       padding: 0,
-                      margin: '16px 0 20px',
+                      margin: '0 0 20px',
                       display: 'flex',
                       flexDirection: 'column',
-                      gap: 7,
+                      gap: 8,
                       flex: 1,
                     }}
                   >
                     {tpl.included_features.map((feat) => (
-                      <li key={feat} style={{ display: 'flex', gap: 8, fontSize: '0.86rem', color: '#334155' }}>
-                        <Check size={15} color="#101585" style={{ flexShrink: 0, marginTop: 2 }} />
+                      <li key={feat} style={{ display: 'flex', gap: 9, fontSize: 13.5, color: '#374151' }}>
+                        <Check size={15} color="#3b76b0" style={{ flexShrink: 0, marginTop: 3 }} />
                         <span>{feat}</span>
                       </li>
                     ))}
                   </ul>
 
-                  <div style={{ display: 'flex', gap: 10 }}>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <button
                       type="button"
-                      className="btn btn-secondary"
-                      style={{ flex: 1 }}
-                      onClick={() => setPreviewTemplate(tpl)}
+                      className="btn btn-secondary btn-sm"
+                      style={{ flex: 1, minWidth: 96 }}
+                      onClick={() => setCustomizeTemplate(tpl)}
                     >
-                      <Eye size={16} /> Preview
+                      <Palette size={14} /> Customize
                     </button>
                     <button
                       type="button"
-                      className="btn btn-accent"
-                      style={{ flex: 1.3 }}
+                      className="btn btn-secondary btn-sm"
+                      style={{ flex: 1, minWidth: 88 }}
+                      onClick={() => setPreviewTemplate(tpl)}
+                    >
+                      <Eye size={14} /> Preview
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      style={{ flex: 1.35, minWidth: 136 }}
                       onClick={() => handleSelectPlan(tpl)}
                     >
-                      <CreditCard size={16} />
-                      {isCurrent ? 'Renew Plan' : `Select ${tpl.tier_name}`}
+                      <CreditCard size={14} />
+                      {isCurrent ? 'Buy New Link' : `Select ${tpl.tier_name}`}
                     </button>
                   </div>
                 </div>
@@ -432,17 +441,32 @@ export default function TemplatesPage() {
         open={Boolean(previewTemplate)}
         onClose={() => setPreviewTemplate(null)}
         site={displaySite}
-        theme={theme}
+        theme={mergeThemeOverrides(theme, previewTemplate ? customThemes[previewTemplate.tier_key] : null)}
         template={previewTemplate}
         onSelect={handleSelectPlan}
       />
 
+      <TemplateCustomizerModal
+        open={Boolean(customizeTemplate)}
+        onClose={() => setCustomizeTemplate(null)}
+        site={displaySite}
+        baseTheme={theme}
+        template={customizeTemplate}
+        initialOverrides={customizeTemplate ? customThemes[customizeTemplate.tier_key] : null}
+        onSave={handleSaveCustomization}
+        onSelectAndPay={handleSelectPlan}
+      />
+
       <CheckoutModal
         open={Boolean(checkoutTemplate)}
-        onClose={() => setCheckoutTemplate(null)}
+        onClose={() => {
+          setCheckoutTemplate(null);
+          setCheckoutOverrides(null);
+        }}
         website={website}
         template={checkoutTemplate}
-        theme={theme}
+        theme={mergeThemeOverrides(theme, checkoutOverrides)}
+        themeOverrides={checkoutOverrides}
         onSuccess={handleCheckoutSuccess}
       />
 

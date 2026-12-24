@@ -71,6 +71,15 @@ const orderPaymentSchema = new mongoose.Schema(
     generated_slug: {
       type: String,
       default: '',
+      index: true,
+    },
+    theme_overrides: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
+    },
+    site_snapshot: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
     },
     payer_name: {
       type: String,

@@ -70,7 +70,7 @@ function loadRazorpayScript() {
   });
 }
 
-export default function CheckoutModal({ open, onClose, website, template, theme, onSuccess }) {
+export default function CheckoutModal({ open, onClose, website, template, theme, themeOverrides = null, onSuccess }) {
   const { user } = useAuth();
   const [selectedMethod, setSelectedMethod] = useState('netbanking');
   const [payerName, setPayerName] = useState('');
@@ -112,6 +112,7 @@ export default function CheckoutModal({ open, onClose, website, template, theme,
         tier_key: template.tier_key,
         payer_name: billingName,
         preferred_method: selectedMethod,
+        theme_overrides: themeOverrides && typeof themeOverrides === 'object' ? themeOverrides : null,
       });
 
       const options = {

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Layers, LogOut, User } from 'lucide-react';
+import { Layers, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function Navbar() {
@@ -26,10 +26,10 @@ export default function Navbar() {
           <>
             <nav className="nav-links">
               <NavLink to="/dashboard" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-                Dashboard
+                Website
               </NavLink>
               <NavLink to="/business-form" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-                Business Form
+                Details
               </NavLink>
               <NavLink to="/templates" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
                 Templates
@@ -37,19 +37,18 @@ export default function Navbar() {
             </nav>
 
             <div className="nav-actions">
-              <div className="user-pill" title={user?.email}>
-                <User size={14} />
-                <span>{user?.name}</span>
-              </div>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={handleLogout}>
+              <span className="user-pill" title={user?.email}>
+                {user?.name}
+              </span>
+              <button type="button" className="nav-text-link" style={{ border: 0, background: 'transparent', cursor: 'pointer' }} onClick={handleLogout}>
                 <LogOut size={14} />
-                Logout
+                Log out
               </button>
             </div>
           </>
         ) : (
           <div className="nav-actions">
-            <Link to="/login" className="btn btn-ghost btn-sm">
+            <Link to="/login" className="nav-text-link">
               Log in
             </Link>
             <Link to="/register" className="btn btn-primary btn-sm">

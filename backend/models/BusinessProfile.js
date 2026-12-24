@@ -124,6 +124,10 @@ const businessProfileSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    custom_themes: {
+      type: mongoose.Schema.Types.Mixed,
+      default: {},
+    },
   },
   {
     collection: 'business_profiles',

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, Check, Eye, EyeOff, Layers, Lock, Mail, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function RegisterPage() {
@@ -10,6 +11,7 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -37,93 +39,147 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="auth-wrap">
-      <div className="card auth-card">
-        <div style={{ marginBottom: 24 }}>
-          <span className="eyebrow" style={{ fontSize: 11, marginBottom: 8 }}>Get Started</span>
-          <h1 style={{ margin: '0 0 6px', fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em' }}>
-            Create your account
-          </h1>
-          <p style={{ margin: 0, fontSize: 14, color: '#5a5a5a' }}>
-            Launch your business website on a custom URL in minutes.
+    <div className="auth-split-shell">
+      <div className="auth-split-card">
+        <aside className="auth-brand-panel">
+          <div>
+            <Link to="/" className="auth-brand-logo">
+              <span className="brand-icon">
+                <Layers size={15} />
+              </span>
+              <span>Sitehub</span>
+            </Link>
+            <h2 className="auth-brand-title">
+              Launch your business website in minutes.
+            </h2>
+            <p className="auth-brand-sub">
+              Create your free workspace to add business details, customize industry templates, and go live on a unique URL.
+            </p>
+          </div>
+
+          <ul className="auth-brand-list">
+            <li>
+              <span className="auth-brand-check"><Check size={12} strokeWidth={3} /></span>
+              Hospital, IT, Real Estate &amp; Restaurant themes
+            </li>
+            <li>
+              <span className="auth-brand-check"><Check size={12} strokeWidth={3} /></span>
+              Customize colors, hero layout &amp; fonts
+            </li>
+            <li>
+              <span className="auth-brand-check"><Check size={12} strokeWidth={3} /></span>
+              One-time pricing with instant publishing
+            </li>
+          </ul>
+        </aside>
+
+        <div className="auth-form-panel">
+          <div style={{ marginBottom: 22 }}>
+            <h1 className="auth-form-title">Create your account</h1>
+            <p className="auth-form-sub">
+              Start building your first business website for free.
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="auth-form">
+            <div className="field">
+              <label className="label" htmlFor="reg-name">
+                Full name
+              </label>
+              <div className="auth-input-wrap">
+                <User size={16} className="auth-input-icon" />
+                <input
+                  id="reg-name"
+                  type="text"
+                  required
+                  className="input auth-input"
+                  placeholder="Dr. Ananya Sharma"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="field">
+              <label className="label" htmlFor="reg-email">
+                Email address
+              </label>
+              <div className="auth-input-wrap">
+                <Mail size={16} className="auth-input-icon" />
+                <input
+                  id="reg-email"
+                  type="email"
+                  required
+                  className="input auth-input"
+                  placeholder="you@company.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="form-grid" style={{ gap: 12 }}>
+              <div className="field">
+                <label className="label" htmlFor="reg-password">
+                  Password
+                </label>
+                <div className="auth-input-wrap">
+                  <Lock size={16} className="auth-input-icon" />
+                  <input
+                    id="reg-password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    className="input auth-input auth-input-pw"
+                    placeholder="Min. 6 chars"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="auth-eye-btn"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="field">
+                <label className="label" htmlFor="reg-confirm">
+                  Confirm password
+                </label>
+                <div className="auth-input-wrap">
+                  <Lock size={16} className="auth-input-icon" />
+                  <input
+                    id="reg-confirm"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    className="input auth-input"
+                    placeholder="Re-enter"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {error && <div className="alert alert-error">{error}</div>}
+
+            <button type="submit" className="btn btn-primary btn-lg auth-submit-btn" disabled={loading}>
+              {loading ? 'Creating account...' : 'Create account'}
+              {!loading && <ArrowRight size={16} />}
+            </button>
+          </form>
+
+          <p className="auth-switch-text">
+            Already have an account?{' '}
+            <Link to="/login" className="auth-switch-link">
+              Log in
+            </Link>
           </p>
         </div>
-
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div className="field">
-            <label className="label" htmlFor="reg-name">
-              Full name <span className="req">*</span>
-            </label>
-            <input
-              id="reg-name"
-              type="text"
-              required
-              className="input"
-              placeholder="Dr. Ananya Sharma"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-
-          <div className="field">
-            <label className="label" htmlFor="reg-email">
-              Email address <span className="req">*</span>
-            </label>
-            <input
-              id="reg-email"
-              type="email"
-              required
-              className="input"
-              placeholder="you@company.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-
-          <div className="field">
-            <label className="label" htmlFor="reg-password">
-              Password <span className="req">*</span>
-            </label>
-            <input
-              id="reg-password"
-              type="password"
-              required
-              minLength={6}
-              className="input"
-              placeholder="At least 6 characters"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
-
-          <div className="field">
-            <label className="label" htmlFor="reg-confirm">
-              Confirm password <span className="req">*</span>
-            </label>
-            <input
-              id="reg-confirm"
-              type="password"
-              required
-              className="input"
-              placeholder="Re-enter password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-            />
-          </div>
-
-          {error && <div className="alert alert-error">{error}</div>}
-
-          <button type="submit" className="btn btn-primary btn-lg" disabled={loading}>
-            {loading ? 'Creating account...' : 'Create account'}
-          </button>
-        </form>
-
-        <p style={{ marginTop: 22, textAlign: 'center', fontSize: 13, color: '#5a5a5a' }}>
-          Already have an account?{' '}
-          <Link to="/login" style={{ color: '#166aea', fontWeight: 500 }}>
-            Log in
-          </Link>
-        </p>
       </div>
     </div>
   );

@@ -1,36 +1,80 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  FileEdit,
-  Palette,
   ExternalLink,
   Copy,
   Check,
   PlusCircle,
-  Receipt,
-  Globe,
-  CheckCircle2,
-  Clock,
   Sparkles,
+  FileEdit,
+  Palette,
+  Eye,
+  Landmark,
+  CreditCard,
+  Smartphone,
+  Wallet,
 } from 'lucide-react';
 import { getMyWebsites } from '../api/website/websiteApi';
 import { getOrders } from '../api/orders/ordersApi';
-import { useAuth } from '../context/AuthContext';
-import { formatINR, resolveMediaUrl } from '../utils/media';
-import { INDUSTRY_OPTIONS } from '../utils/industryIcons';
+import { getIndustryTheme } from '../api/themes/themesApi';
+import { formatINR } from '../utils/media';
+import { DynamicIcon, INDUSTRY_OPTIONS } from '../utils/industryIcons';
+import { mergeThemeOverrides } from '../utils/themeMerge';
+import SiteRenderer from '../components/templates/SiteRenderer';
 import Toast from '../components/Toast';
+
+const INDUSTRY_CHIP_STYLES = {
+  hospital: { bg: '#e6f4f1', color: '#0f766e' },
+  'it-software': { bg: '#eaeeff', color: '#3730a3' },
+  'real-estate': { bg: '#edf4ee', color: '#1f5f3b' },
+  restaurant: { bg: '#fdf0e8', color: '#9a3412' },
+};
+
+function getPaymentMethodMeta(method) {
+  const key = String(method || '').toLowerCase();
+  if (key.includes('upi')) return { label: 'UPI', Icon: Smartphone };
+  if (key.includes('card')) return { label: 'Card', Icon: CreditCard };
+  if (key.includes('wallet')) return { label: 'Wallet', Icon: Wallet };
+  if (key.includes('net')) return { label: 'NetBanking', Icon: Landmark };
+  return { label: method ? String(method).toUpperCase() : 'Razorpay', Icon: CreditCard };
+}
+
+function getIndustryMeta(key) {
+  const found = INDUSTRY_OPTIONS.find((i) => i.key === key);
+  return {
+    label: found ? found.label : key,
+    icon: found ? found.icon : 'Globe',
+    style: INDUSTRY_CHIP_STYLES[key] || { bg: '#f1f3f5', color: '#374151' },
+  };
+}
 
 function getIndustryLabel(key) {
   const found = INDUSTRY_OPTIONS.find((i) => i.key === key);
   return found ? found.label : key;
 }
 
+function formatSavedDate(value) {
+  if (!value) return '';
+  try {
+    return new Date(value).toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+  } catch {
+    return '';
+  }
+}
+
 export default function DashboardPage() {
-  const { user } = useAuth();
   const [website, setWebsite] = useState(null);
   const [orders, setOrders] = useState([]);
+  const [selectedOrderId, setSelectedOrderId] = useState('');
+  const [activeTheme, setActiveTheme] = useState(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [copiedOrderId, setCopiedOrderId] = useState('');
+  const [orderFilter, setOrderFilter] = useState('all');
   const [toast, setToast] = useState(null);
 
   const showToast = (message, type = 'success') => {
@@ -41,8 +85,14 @@ export default function DashboardPage() {
   useEffect(() => {
     Promise.all([getMyWebsites(), getOrders()])
       .then(([webRes, ordRes]) => {
-        setWebsite(webRes.website || null);
-        setOrders(ordRes.orders || []);
+        const w = webRes.website || null;
+        const allOrders = ordRes.orders || [];
+        setWebsite(w);
+        setOrders(allOrders);
+        const firstPaid = allOrders.find((o) => o.payment_status === 'paid' && o.generated_slug);
+        if (firstPaid) {
+          setSelectedOrderId(String(firstPaid._id));
+        }
       })
       .catch((err) => {
         showToast(err.message || 'Could not load dashboard data.', 'error');
@@ -50,17 +100,103 @@ export default function DashboardPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const liveUrl = website?.slug ? `${window.location.origin}/site/${website.slug}` : '';
+  const paidOrders = useMemo(
+    () => orders.filter((o) => o.payment_status === 'paid' && Boolean(o.generated_slug)),
+    [orders]
+  );
+
+  const pendingCount = useMemo(
+    () => orders.filter((o) => o.payment_status === 'pending').length,
+    [orders]
+  );
+
+  const totalPaidAmount = useMemo(
+    () =>
+      orders
+        .filter((o) => o.payment_status === 'paid')
+        .reduce((sum, o) => sum + Number(o.amount || 0), 0),
+    [orders]
+  );
+
+  const filteredOrders = useMemo(() => {
+    if (orderFilter === 'paid') return orders.filter((o) => o.payment_status === 'paid');
+    if (orderFilter === 'pending') return orders.filter((o) => o.payment_status !== 'paid');
+    return orders;
+  }, [orders, orderFilter]);
+
+  const activeOrder = useMemo(
+    () => paidOrders.find((o) => String(o._id) === String(selectedOrderId)) || paidOrders[0] || null,
+    [paidOrders, selectedOrderId]
+  );
+
+  const activeSite = useMemo(() => {
+    if (activeOrder) {
+      if (activeOrder.site_snapshot && typeof activeOrder.site_snapshot === 'object') {
+        return activeOrder.site_snapshot;
+      }
+      if (website) return website;
+    }
+    return website;
+  }, [activeOrder, website]);
+
+  const activeIndustry = activeSite?.industry || activeOrder?.industry_key || 'hospital';
+  const activeTierKey = activeOrder?.tier_key || activeSite?.selected_tier || 'basic';
+  const activeTierName =
+    activeOrder?.tier_name ||
+    (activeTierKey ? `${activeTierKey.charAt(0).toUpperCase()}${activeTierKey.slice(1)}` : 'Basic');
+  const activeSlug = activeOrder?.generated_slug || (website?.is_published ? website.slug : '');
+  const isLive = Boolean(activeOrder || website?.is_published);
+  const liveUrl = activeSlug ? `${window.location.origin}/site/${activeSlug}` : '';
+  const displayUrl = activeSlug ? `${window.location.host}/site/${activeSlug}` : '';
+  const lastSaved = formatSavedDate(activeOrder?.updated_at || activeOrder?.created_at || website?.updated_at);
+  const editLink = activeOrder
+    ? `/business-form?order=${activeOrder._id}&plan=${activeOrder.tier_key}`
+    : '/business-form';
+
+  useEffect(() => {
+    if (!activeSite) return;
+    let cancelled = false;
+    getIndustryTheme(activeIndustry)
+      .then((res) => {
+        if (!cancelled) {
+          setActiveTheme(res.theme || null);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [activeIndustry, activeSite]);
+
+  const mergedTheme = useMemo(() => {
+    const overrides =
+      activeOrder?.theme_overrides ||
+      (website?.custom_themes && website.custom_themes[activeTierKey]) ||
+      null;
+    return mergeThemeOverrides(activeTheme, overrides);
+  }, [activeTheme, activeOrder, website, activeTierKey]);
 
   const copyLiveLink = async () => {
     if (!liveUrl) return;
     try {
       await navigator.clipboard.writeText(liveUrl);
       setCopied(true);
-      showToast('Live website link copied to clipboard!');
+      showToast('Live website link copied!');
       setTimeout(() => setCopied(false), 2200);
     } catch {
-      showToast('Could not copy automatically. Please select and copy the URL.', 'error');
+      showToast('Could not copy automatically.', 'error');
+    }
+  };
+
+  const copyOrderLink = async (orderId, slug) => {
+    const url = `${window.location.origin}/site/${slug}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedOrderId(orderId);
+      showToast('Live URL copied!');
+      setTimeout(() => setCopiedOrderId(''), 2000);
+    } catch {
+      showToast('Could not copy automatically.', 'error');
     }
   };
 
@@ -69,7 +205,7 @@ export default function DashboardPage() {
       <div className="page-shell">
         <div className="container" style={{ display: 'flex', alignItems: 'center', gap: 12, paddingTop: 40 }}>
           <div className="spinner spinner-dark" />
-          <span>Loading your dashboard...</span>
+          <span>Loading your website...</span>
         </div>
       </div>
     );
@@ -77,299 +213,343 @@ export default function DashboardPage() {
 
   return (
     <div className="page-shell">
-      <div className="container" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 14 }}>
-          <div>
-            <span className="eyebrow" style={{ fontSize: 11 }}>Dashboard</span>
-            <h1 style={{ margin: '6px 0 4px', fontSize: 32, fontWeight: 600, letterSpacing: '-0.02em' }}>
-              Hello, {user?.name}
-            </h1>
-            <p style={{ margin: 0, color: '#5a5a5a', fontSize: 14 }}>
-              Manage your business profile, choose a website plan, and update your live website anytime.
-            </p>
-          </div>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <Link to="/business-form" className="btn btn-primary">
-              <FileEdit size={16} />
-              {website ? 'Edit Details' : 'Create Business Profile'}
-            </Link>
-            {website && (
-              <Link to="/templates" className="btn btn-accent">
-                <Palette size={16} />
-                {website.is_published ? 'View / Upgrade Plan' : 'Choose Plan & Publish'}
-              </Link>
-            )}
-          </div>
-        </div>
-
-        <div className="card card-pad">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 16 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <CheckCircle2 size={20} color="#101585" />
-              <div>
-                <div style={{ fontSize: '0.76rem', color: '#64748b', fontWeight: 700 }}>ACCOUNT</div>
-                <div style={{ fontWeight: 700 }}>Active</div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              {website ? <CheckCircle2 size={20} color="#101585" /> : <Clock size={20} color="#5a5a5a" />}
-              <div>
-                <div style={{ fontSize: '0.76rem', color: '#64748b', fontWeight: 700 }}>BUSINESS PROFILE</div>
-                <div style={{ fontWeight: 700 }}>{website ? 'Saved' : 'Pending Details'}</div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              {website?.is_published ? <CheckCircle2 size={20} color="#101585" /> : <Clock size={20} color="#5a5a5a" />}
-              <div>
-                <div style={{ fontSize: '0.76rem', color: '#64748b', fontWeight: 700 }}>PLAN &amp; PAYMENT</div>
-                <div style={{ fontWeight: 700 }}>
-                  {website?.selected_tier ? `${website.selected_tier.toUpperCase()} Active` : 'Not Selected'}
-                </div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              {website?.is_published ? <Globe size={20} color="#101585" /> : <Clock size={20} color="#5a5a5a" />}
-              <div>
-                <div style={{ fontSize: '0.76rem', color: '#64748b', fontWeight: 700 }}>WEBSITE STATUS</div>
-                <div style={{ fontWeight: 700 }}>{website?.is_published ? 'Live Online' : 'Ready to Publish'}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {!website ? (
-          <div className="card card-pad" style={{ textAlign: 'center', padding: '56px 24px' }}>
+      <div className="container" style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
+        {!activeSite ? (
+          <div className="card card-pad" style={{ textAlign: 'center', padding: '64px 24px' }}>
             <div
               style={{
                 width: 52,
                 height: 52,
-                borderRadius: 8,
-                background: '#f0f0f0',
-                border: '1px solid #d8d8d8',
-                color: '#101585',
+                borderRadius: 12,
+                background: '#f1f3f5',
+                border: '1px solid #e5e8ec',
+                color: '#3b76b0',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 marginBottom: 16,
               }}
             >
-              <Sparkles size={28} />
+              <Sparkles size={24} />
             </div>
-            <h2 style={{ margin: '0 0 8px' }}>No Business Website Yet</h2>
-            <p style={{ margin: '0 auto 24px', maxWidth: 480, color: '#64748b' }}>
-              Enter your company info, upload your logo and founder photo, add your services, stats, reviews, and location to launch your site.
+            <h1 style={{ fontFamily: 'var(--font-display)', margin: '0 0 8px', fontSize: 28, fontWeight: 700, letterSpacing: '-0.025em' }}>
+              Create your first business website
+            </h1>
+            <p style={{ margin: '0 auto 24px', maxWidth: 460, color: '#5f6672', fontSize: 15 }}>
+              Add your business details, pick an industry template, customize colors and layout, and publish on your own unique URL.
             </p>
-            <Link to="/business-form" className="btn btn-primary btn-lg">
-              <PlusCircle size={18} />
-              Fill Business Details Form
-            </Link>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <Link to="/business-form" className="btn btn-primary btn-lg">
+                <PlusCircle size={17} />
+                Fill Business Details
+              </Link>
+              <Link to="/templates" className="btn btn-secondary btn-lg">
+                <Palette size={17} />
+                Browse Templates
+              </Link>
+            </div>
           </div>
         ) : (
-          <div className="card card-pad">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 18 }}>
-              <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-                {website.logo_url ? (
-                  <img
-                    src={resolveMediaUrl(website.logo_url)}
-                    alt={website.company_name}
+          <>
+            <div className="dash-title-row">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                <h1 className="dash-site-title">
+                  {activeSite.company_name}
+                </h1>
+                <span className={`badge ${isLive ? 'badge-success' : 'badge-warning'}`}>
+                  {isLive ? 'Live' : 'Draft'}
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                {paidOrders.length > 1 && (
+                  <select
+                    className="select"
+                    aria-label="Switch live website"
+                    style={{ width: 'auto', minWidth: 220, height: 38, padding: '6px 12px', fontSize: 13 }}
+                    value={String(activeOrder?._id || '')}
+                    onChange={(e) => setSelectedOrderId(e.target.value)}
+                  >
+                    {paidOrders.map((ord) => {
+                      const name = ord.site_snapshot?.company_name || ord.website_id?.company_name || ord.tier_name;
+                      return (
+                        <option key={ord._id} value={String(ord._id)}>
+                          {name} ({ord.tier_name})
+                        </option>
+                      );
+                    })}
+                  </select>
+                )}
+                <Link to="/business-form?new=1" className="btn btn-secondary btn-sm">
+                  <PlusCircle size={14} /> New site
+                </Link>
+              </div>
+            </div>
+
+            <div className="dash-hero-grid">
+              <div className="dash-info-card">
+                <div className="dash-info-block">
+                  <h2 className="dash-block-title">Your link</h2>
+                  {isLive && activeSlug ? (
+                    <>
+                      <a
+                        href={`/site/${activeSlug}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="dash-link-url"
+                      >
+                        {displayUrl}
+                      </a>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
+                        <button type="button" className="btn btn-copy-soft btn-sm" onClick={copyLiveLink}>
+                          {copied ? <Check size={14} /> : <Copy size={14} />}
+                          {copied ? 'Copied' : 'Copy link'}
+                        </button>
+                        <a
+                          href={`/site/${activeSlug}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="dash-open-inline"
+                        >
+                          <ExternalLink size={14} />
+                          Open
+                        </a>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <p className="dash-block-text">
+                        Select a plan to publish your unique live website link.
+                      </p>
+                      <Link to="/templates" className="btn btn-primary btn-sm" style={{ marginTop: 12 }}>
+                        Choose template
+                      </Link>
+                    </>
+                  )}
+                </div>
+
+                <div className="dash-info-block">
+                  <h2 className="dash-block-title">Your details</h2>
+                  <p className="dash-block-text">
+                    Changes appear on your live website as soon as you save.{lastSaved ? ` Last saved ${lastSaved}.` : ''}
+                  </p>
+                  <div style={{ marginTop: 14 }}>
+                    <Link to={editLink} className="btn btn-primary btn-sm">
+                      Edit details
+                    </Link>
+                  </div>
+                </div>
+
+                <div className="dash-info-block" style={{ paddingBottom: 0 }}>
+                  <h2 className="dash-block-title">{activeTierName} template</h2>
+                  <p className="dash-block-text">
+                    {getIndustryLabel(activeIndustry)} theme.
+                  </p>
+                  <Link
+                    to="/templates"
                     style={{
-                      width: 68,
-                      height: 68,
-                      borderRadius: 14,
-                      objectFit: 'contain',
-                      border: '1px solid #e2e8f0',
-                      padding: 4,
-                      background: '#fff',
-                    }}
-                  />
-                ) : (
-                  <div
-                    style={{
-                      width: 60,
-                      height: 60,
-                      borderRadius: 8,
-                      background: '#080808',
-                      color: '#fff',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontWeight: 600,
-                      fontSize: 22,
+                      display: 'inline-block',
+                      marginTop: 8,
+                      fontSize: 13,
+                      fontWeight: 500,
+                      color: '#3b76b0',
                     }}
                   >
-                    {website.company_name?.[0]?.toUpperCase() || 'B'}
+                    Browse templates &amp; plans
+                  </Link>
+                </div>
+              </div>
+
+              <div className="dash-preview-card">
+                {mergedTheme ? (
+                  <a
+                    href={isLive && activeSlug ? `/site/${activeSlug}` : undefined}
+                    target={isLive && activeSlug ? '_blank' : undefined}
+                    rel={isLive && activeSlug ? 'noopener noreferrer' : undefined}
+                    className="dash-preview-link"
+                    title={isLive && activeSlug ? `Open /site/${activeSlug}` : 'Website preview'}
+                  >
+                    <div className="dash-preview-scale">
+                      <SiteRenderer site={activeSite} theme={mergedTheme} tierKey={activeTierKey} isPreview />
+                    </div>
+                  </a>
+                ) : (
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#5f6672', fontSize: 14 }}>
+                    Loading preview...
                   </div>
                 )}
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <h2 style={{ margin: 0, fontSize: '1.35rem' }}>{website.company_name}</h2>
-                    {website.is_published ? (
-                      <span className="badge badge-success">LIVE</span>
-                    ) : (
-                      <span className="badge badge-warning">DRAFT</span>
-                    )}
-                    <span className="badge badge-slate">{getIndustryLabel(website.industry)}</span>
-                  </div>
-                  <p style={{ margin: '4px 0 0', color: '#475569', fontSize: '0.92rem' }}>{website.tagline}</p>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                <Link to="/business-form" className="btn btn-secondary">
-                  <FileEdit size={15} />
-                  Edit Details
-                </Link>
-                <Link to="/templates" className="btn btn-primary">
-                  <Palette size={15} />
-                  {website.is_published ? 'Preview / Upgrade' : 'Select Template'}
-                </Link>
               </div>
             </div>
-
-            {website.is_published && website.slug && (
-              <div
-                style={{
-                  marginTop: 20,
-                  padding: 16,
-                  borderRadius: 8,
-                  background: '#eef4ff',
-                  border: '1px solid #cfe0ff',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  flexWrap: 'wrap',
-                  gap: 12,
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: 11, fontWeight: 600, color: '#101585', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-                    Public Website Link
-                  </div>
-                  <a
-                    href={`/site/${website.slug}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ fontWeight: 600, fontSize: 15, color: '#101585', wordBreak: 'break-all', fontFamily: 'var(--font-mono)' }}
-                  >
-                    {liveUrl}
-                  </a>
-                </div>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={copyLiveLink}>
-                    {copied ? <Check size={14} color="#101585" /> : <Copy size={14} />}
-                    {copied ? 'Copied' : 'Copy link'}
-                  </button>
-                  <a href={`/site/${website.slug}`} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-sm">
-                    <ExternalLink size={14} />
-                    Open live site
-                  </a>
-                </div>
-              </div>
-            )}
-
-            <div
-              style={{
-                marginTop: 20,
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-                gap: 12,
-              }}
-            >
-              {[
-                { label: 'Services', value: website.services?.length || 0 },
-                { label: 'Portfolio Items', value: website.portfolio?.length || 0 },
-                { label: 'Gallery Photos', value: website.gallery_images?.length || 0 },
-                { label: 'Client Reviews', value: website.reviews?.length || 0 },
-                { label: 'Active Plan', value: website.selected_tier ? website.selected_tier.toUpperCase() : 'Not Selected' },
-              ].map((m) => (
-                <div key={m.label} style={{ background: '#f0f0f0', border: '1px solid #d8d8d8', borderRadius: 4, padding: 14 }}>
-                  <div style={{ fontSize: 12, color: '#5a5a5a', fontWeight: 500 }}>{m.label}</div>
-                  <div style={{ fontSize: 18, fontWeight: 600, marginTop: 2, color: '#080808' }}>{m.value}</div>
-                </div>
-              ))}
-            </div>
-          </div>
+          </>
         )}
 
-        <div className="card card-pad">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-            <Receipt size={18} color="#080808" />
-            <h3 style={{ margin: 0, fontSize: '1.08rem' }}>Orders &amp; Payment Receipts</h3>
+        <div className="orders-shell">
+          <div className="orders-header">
+            <div>
+              <h3 className="orders-title">Orders &amp; receipts</h3>
+              {orders.length > 0 ? (
+                <p className="orders-subtitle">
+                  {paidOrders.length} live {paidOrders.length === 1 ? 'site' : 'sites'}
+                  {pendingCount > 0 ? ` · ${pendingCount} pending` : ''}
+                  {totalPaidAmount > 0 ? ` · ${formatINR(totalPaidAmount).replace('/-', '')} total paid` : ''}
+                </p>
+              ) : (
+                <p className="orders-subtitle">Your payment receipts and published site URLs appear here.</p>
+              )}
+            </div>
+
+            {orders.length > 0 && (
+              <div className="orders-filter-bar" role="tablist" aria-label="Filter orders">
+                {[
+                  { id: 'all', label: 'All', count: orders.length },
+                  { id: 'paid', label: 'Paid', count: orders.filter((o) => o.payment_status === 'paid').length },
+                  { id: 'pending', label: 'Pending', count: orders.filter((o) => o.payment_status !== 'paid').length },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={orderFilter === tab.id}
+                    className={`orders-filter-pill ${orderFilter === tab.id ? 'active' : ''}`}
+                    onClick={() => setOrderFilter(tab.id)}
+                  >
+                    <span>{tab.label}</span>
+                    <span className="orders-filter-count">{tab.count}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
+
           {orders.length === 0 ? (
-            <p style={{ margin: 0, color: '#64748b', fontSize: '0.9rem' }}>
-              No payment records yet. Select a template plan to complete checkout and publish your website.
-            </p>
+            <div className="orders-empty">
+              No payment records yet. Select a template plan to complete checkout and publish your first live website.
+            </div>
+          ) : filteredOrders.length === 0 ? (
+            <div className="orders-empty">
+              No orders match this filter.
+            </div>
           ) : (
-            <div className="table-scroll">
-              <table className="matrix-table">
-                <thead>
-                  <tr>
-                    <th>Receipt ID</th>
-                    <th>Plan</th>
-                    <th>Industry</th>
-                    <th>Amount</th>
-                    <th>Method</th>
-                    <th>Status</th>
-                    <th>Live URL</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(() => {
-                    const activeOrderIds = new Set();
-                    const seenWebsites = new Set();
-                    for (const ord of orders) {
-                      const siteKey = String(ord.website_id?._id || ord.website_id || ord.generated_slug || '');
-                      if (ord.payment_status === 'paid' && ord.generated_slug && siteKey && !seenWebsites.has(siteKey)) {
-                        seenWebsites.add(siteKey);
-                        activeOrderIds.add(ord._id);
-                      }
-                    }
-                    return orders.map((ord) => {
-                      const isActiveOrder = activeOrderIds.has(ord._id);
-                      const isPreviousPaid = ord.payment_status === 'paid' && !isActiveOrder;
-                      return (
-                        <tr key={ord._id}>
-                          <td style={{ fontFamily: 'monospace', fontSize: '0.82rem' }}>{ord.transaction_ref}</td>
-                          <td>{ord.tier_name}</td>
-                          <td>{getIndustryLabel(ord.industry_key)}</td>
-                          <td><strong>{formatINR(ord.amount)}</strong></td>
-                          <td style={{ textTransform: 'uppercase', fontSize: '0.8rem' }}>{ord.payment_method}</td>
-                          <td>
-                            <span
-                              className={`badge ${
-                                ord.payment_status === 'paid'
-                                  ? 'badge-success'
-                                  : ord.payment_status === 'pending'
-                                  ? 'badge-warning'
-                                  : 'badge-danger'
-                              }`}
+            <div className="orders-list">
+              {filteredOrders.map((ord) => {
+                const isPaid = ord.payment_status === 'paid' && Boolean(ord.generated_slug);
+                const isSelected = isPaid && activeOrder && String(activeOrder._id) === String(ord._id);
+                const isCopied = copiedOrderId === ord._id;
+                const orderBusinessName =
+                  ord.site_snapshot?.company_name || ord.website_id?.company_name || 'Untitled site';
+                const orderIndustryKey = ord.site_snapshot?.industry || ord.industry_key;
+                const indMeta = getIndustryMeta(orderIndustryKey);
+                const methodMeta = getPaymentMethodMeta(ord.payment_method);
+                const MethodIcon = methodMeta.Icon;
+                const dateLabel = formatSavedDate(ord.created_at);
+                const statusClass =
+                  ord.payment_status === 'paid'
+                    ? 'is-paid'
+                    : ord.payment_status === 'pending'
+                    ? 'is-pending'
+                    : 'is-failed';
+
+                return (
+                  <div
+                    key={ord._id}
+                    className={`order-row ${statusClass} ${isSelected ? 'is-selected' : ''}`}
+                  >
+                    <div className="order-row-left">
+                      <span
+                        className="order-avatar"
+                        style={{ background: indMeta.style.bg, color: indMeta.style.color }}
+                      >
+                        <DynamicIcon name={indMeta.icon} size={18} />
+                      </span>
+                      <div className="order-identity">
+                        <div className="order-name-line">
+                          <span className="order-business-name">{orderBusinessName}</span>
+                          <span className="order-plan-tag">{ord.tier_name}</span>
+                          {isSelected && <span className="order-viewing-tag">Viewing</span>}
+                        </div>
+                        <div className="order-meta-line">
+                          <span>{indMeta.label}</span>
+                          <span className="order-meta-sep">•</span>
+                          <span className="order-method-inline">
+                            <MethodIcon size={12} />
+                            {methodMeta.label}
+                          </span>
+                          {dateLabel && (
+                            <>
+                              <span className="order-meta-sep">•</span>
+                              <span>{dateLabel}</span>
+                            </>
+                          )}
+                          <span className="order-meta-sep">•</span>
+                          <span className="order-receipt-code">{ord.transaction_ref}</span>
+                        </div>
+                        {isPaid && (
+                          <a
+                            href={`/site/${ord.generated_slug}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="order-url-chip"
+                            title={`${window.location.origin}/site/${ord.generated_slug}`}
+                          >
+                            <span className="order-url-dot" />
+                            <span className="order-url-text">/site/{ord.generated_slug}</span>
+                            <ExternalLink size={11} style={{ flexShrink: 0 }} />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="order-row-right">
+                      <div className="order-price-block">
+                        <span className="order-amount">{formatINR(ord.amount).replace('/-', '')}</span>
+                        <span className={`order-status-pill ${statusClass}`}>
+                          <span className="order-status-dot" />
+                          {ord.payment_status}
+                        </span>
+                      </div>
+
+                      {isPaid ? (
+                        <div className="order-actions">
+                          {!isSelected && (
+                            <button
+                              type="button"
+                              className="order-icon-btn"
+                              onClick={() => {
+                                setSelectedOrderId(String(ord._id));
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                              }}
+                              title="Show in preview above"
                             >
-                              {ord.payment_status}
-                            </span>
-                          </td>
-                          <td>
-                            {isActiveOrder ? (
-                              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-                                <span className="badge badge-soft-blue">Active</span>
-                                <Link to={`/site/${ord.generated_slug}`} style={{ color: '#166aea', fontWeight: 500, fontFamily: 'var(--font-mono)', fontSize: 12 }}>
-                                  /site/{ord.generated_slug}
-                                </Link>
-                              </div>
-                            ) : isPreviousPaid ? (
-                              <span style={{ color: '#6b7280', fontSize: 12, fontWeight: 500 }}>
-                                Previous plan
-                              </span>
-                            ) : (
-                              '—'
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    });
-                  })()}
-                </tbody>
-              </table>
+                              <Eye size={14} />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className={`order-icon-btn ${isCopied ? 'is-copied' : ''}`}
+                            onClick={() => copyOrderLink(ord._id, ord.generated_slug)}
+                            title={isCopied ? 'Copied' : 'Copy live link'}
+                          >
+                            {isCopied ? <Check size={14} /> : <Copy size={14} />}
+                          </button>
+                          <Link
+                            to={`/business-form?order=${ord._id}&plan=${ord.tier_key}`}
+                            className="order-edit-btn"
+                          >
+                            <FileEdit size={13} />
+                            Edit
+                          </Link>
+                        </div>
+                      ) : (
+                        <div className="order-actions">
+                          <Link to="/templates" className="order-retry-btn">
+                            Retry
+                          </Link>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>

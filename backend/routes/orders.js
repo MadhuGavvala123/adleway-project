@@ -5,7 +5,11 @@ const BusinessProfile = require('../models/BusinessProfile');
 const Template = require('../models/Template');
 const OrderPayment = require('../models/OrderPayment');
 const { requireAuth } = require('../middleware/auth');
-const { generateUniqueSlug } = require('../utils/slugify');
+const { generateUniqueOrderSlug } = require('../utils/slugify');
+const {
+  sanitizeAndValidateWebsitePayload,
+  buildSiteSnapshot,
+} = require('../utils/validators');
 
 const router = express.Router();
 
@@ -45,6 +49,112 @@ router.get('/', async (req, res, next) => {
   }
 });
 
+router.get('/:orderId', async (req, res, next) => {
+  try {
+    const order = await OrderPayment.findOne({
+      _id: req.params.orderId,
+      user_id: req.user._id,
+    })
+      .populate('website_id')
+      .populate('template_id')
+      .lean();
+
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Order not found.' });
+    }
+
+    const legacySite = order.website_id || null;
+    const effectiveSite = order.site_snapshot || legacySite || null;
+    const effectiveOverrides =
+      order.theme_overrides ||
+      (!order.site_snapshot && legacySite?.custom_themes?.[order.tier_key]) ||
+      null;
+
+    return res.json({
+      success: true,
+      order: {
+        ...order,
+        website_id: legacySite ? legacySite._id : order.website_id,
+      },
+      site: effectiveSite,
+      theme_overrides: effectiveOverrides,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.put('/:orderId/site', async (req, res, next) => {
+  try {
+    const order = await OrderPayment.findOne({
+      _id: req.params.orderId,
+      user_id: req.user._id,
+      payment_status: 'paid',
+    });
+
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Paid website plan not found.' });
+    }
+
+    const { errors, data } = sanitizeAndValidateWebsitePayload(req.body);
+    if (errors.length > 0) {
+      return res.status(400).json({ success: false, message: errors.join(' '), errors });
+    }
+
+    order.site_snapshot = data;
+    order.industry_key = data.industry;
+    order.markModified('site_snapshot');
+
+    if (req.body && req.body.theme_overrides && typeof req.body.theme_overrides === 'object') {
+      order.theme_overrides = req.body.theme_overrides;
+      order.markModified('theme_overrides');
+    }
+
+    await order.save();
+
+    return res.json({
+      success: true,
+      message: `Changes saved and live site /site/${order.generated_slug} updated immediately.`,
+      order,
+      site: order.site_snapshot,
+      theme_overrides: order.theme_overrides || null,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.patch('/:orderId/theme', async (req, res, next) => {
+  try {
+    const order = await OrderPayment.findOne({
+      _id: req.params.orderId,
+      user_id: req.user._id,
+      payment_status: 'paid',
+    });
+
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Paid website plan not found.' });
+    }
+
+    const overrides = req.body && req.body.theme_overrides;
+    order.theme_overrides =
+      overrides && typeof overrides === 'object' && Object.keys(overrides).length > 0
+        ? overrides
+        : null;
+    order.markModified('theme_overrides');
+    await order.save();
+
+    return res.json({
+      success: true,
+      message: 'Style updated for this live website.',
+      order,
+      theme_overrides: order.theme_overrides,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 router.post('/create-razorpay-order', async (req, res, next) => {
   try {
     const rzp = getRazorpayConfig();
@@ -56,7 +166,7 @@ router.post('/create-razorpay-order', async (req, res, next) => {
       });
     }
 
-    const { website_id, template_id, tier_key, payer_name = '', preferred_method = 'upi' } = req.body || {};
+    const { website_id, template_id, tier_key, payer_name = '', preferred_method = 'upi', theme_overrides = null } = req.body || {};
     const validMethods = ['upi', 'card', 'netbanking', 'wallet', 'razorpay'];
     const selectedMethod = validMethods.includes(String(preferred_method).toLowerCase())
       ? String(preferred_method).toLowerCase()
@@ -116,6 +226,7 @@ router.post('/create-razorpay-order', async (req, res, next) => {
       payment_status: 'pending',
       transaction_ref: receipt,
       razorpay_order_id: razorpayOrder.id,
+      theme_overrides: theme_overrides && typeof theme_overrides === 'object' ? theme_overrides : null,
       payer_name: payer_name || req.user.name,
       payer_note: 'Razorpay Checkout order initiated.',
     });
@@ -213,18 +324,44 @@ router.post('/verify-payment', async (req, res, next) => {
 
     }
 
-    const slug = website.slug || (await generateUniqueSlug(BusinessProfile, website.company_name, website._id));
+    const slug = await generateUniqueOrderSlug(
+      BusinessProfile,
+      OrderPayment,
+      website.company_name,
+      template.tier_key
+    );
 
     orderRecord.razorpay_payment_id = razorpay_payment_id;
     orderRecord.razorpay_signature = razorpay_signature;
     orderRecord.payment_method = detectedMethod;
     orderRecord.payment_status = 'paid';
     orderRecord.generated_slug = slug;
+    orderRecord.industry_key = website.industry;
+    orderRecord.site_snapshot = buildSiteSnapshot(website);
+    orderRecord.markModified('site_snapshot');
+    if (
+      !orderRecord.theme_overrides &&
+      website.custom_themes &&
+      website.custom_themes[template.tier_key]
+    ) {
+      orderRecord.theme_overrides = website.custom_themes[template.tier_key];
+      orderRecord.markModified('theme_overrides');
+    }
     if (payer_name) orderRecord.payer_name = payer_name;
     orderRecord.payer_note = 'Verified Razorpay payment.';
     await orderRecord.save();
 
-    website.slug = slug;
+    if (orderRecord.theme_overrides && typeof orderRecord.theme_overrides === 'object') {
+      website.custom_themes = {
+        ...(website.custom_themes || {}),
+        [template.tier_key]: orderRecord.theme_overrides,
+      };
+      website.markModified('custom_themes');
+    }
+
+    if (!website.slug) {
+      website.slug = slug;
+    }
     website.selected_template_id = template._id;
     website.selected_tier = template.tier_key;
     website.is_published = true;
