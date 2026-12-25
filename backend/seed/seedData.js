@@ -130,8 +130,8 @@ const INDUSTRY_THEMES = [
     text_color: '#0f172a',
     muted_color: '#475569',
     hero_gradient: 'linear-gradient(135deg, #0c2d48 0%, #0f766e 58%, #115e59 100%)',
-    banner_image_url: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1600&q=85',
-    secondary_banner_url: 'https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=1200&q=85',
+    banner_image_url: 'https://images.unsplash.com/photo-1586773860418-d37222d8fce3?auto=format&fit=crop&w=1600&q=85',
+    secondary_banner_url: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1200&q=85',
     gallery_images: [
       { url: 'https://images.unsplash.com/photo-1586773860418-d37222d8fce3?auto=format&fit=crop&w=1100&q=80', caption: 'Modern Inpatient Wing & Atrium' },
       { url: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1100&q=80', caption: 'Digital Diagnostics & Specialist Care' },
@@ -188,8 +188,8 @@ const INDUSTRY_THEMES = [
     text_color: '#0f172a',
     muted_color: '#475569',
     hero_gradient: 'linear-gradient(135deg, #090d1a 0%, #1e1b4b 52%, #4338ca 100%)',
-    banner_image_url: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1600&q=85',
-    secondary_banner_url: 'https://images.unsplash.com/photo-1551434678-e076c223a692?auto=format&fit=crop&w=1200&q=85',
+    banner_image_url: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1600&q=85',
+    secondary_banner_url: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=85',
     gallery_images: [
       { url: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1100&q=80', caption: 'Product Engineering Squad' },
       { url: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1100&q=80', caption: 'Cloud-Native Full-Stack Systems' },
@@ -246,7 +246,7 @@ const INDUSTRY_THEMES = [
     text_color: '#1c1917',
     muted_color: '#57534e',
     hero_gradient: 'linear-gradient(135deg, #1c1917 0%, #14532d 58%, #166534 100%)',
-    banner_image_url: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1600&q=85',
+    banner_image_url: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1600&q=85',
     secondary_banner_url: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=85',
     gallery_images: [
       { url: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1100&q=80', caption: 'Modern Architectural Villa' },
@@ -304,7 +304,7 @@ const INDUSTRY_THEMES = [
     text_color: '#292524',
     muted_color: '#57534e',
     hero_gradient: 'linear-gradient(135deg, #1c1917 0%, #6b1128 55%, #9f1239 100%)',
-    banner_image_url: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1600&q=85',
+    banner_image_url: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1600&q=85',
     secondary_banner_url: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1200&q=85',
     gallery_images: [
       { url: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1100&q=80', caption: 'Chef’s Signature Tasting Plate' },
@@ -362,8 +362,8 @@ const INDUSTRY_THEMES = [
     text_color: '#0f172a',
     muted_color: '#475569',
     hero_gradient: 'linear-gradient(135deg, #172554 0%, #1d4ed8 58%, #2563eb 100%)',
-    banner_image_url: 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=1600&q=85',
-    secondary_banner_url: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1200&q=85',
+    banner_image_url: 'https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=1600&q=85',
+    secondary_banner_url: 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=1200&q=85',
     gallery_images: [
       { url: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1100&q=80', caption: 'Interactive Classroom Learning' },
       { url: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1100&q=80', caption: 'Collaborative Student Workshops' },

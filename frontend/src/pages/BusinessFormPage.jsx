@@ -722,29 +722,29 @@ export default function BusinessFormPage() {
   return (
     <div className="studio-shell">
       <div className="studio-container">
+        <nav className="studio-steps-bar" aria-label="Form steps">
+          {sections.map((sec, idx) => {
+            const isDone = completionChecks[idx];
+            const isActive = idx === activeIdx;
+            return (
+              <button
+                key={sec.id}
+                type="button"
+                className={`studio-step-box ${isDone ? 'done' : ''} ${isActive ? 'active' : ''}`}
+                onClick={() => setActiveIdx(idx)}
+              >
+                <span className={`studio-check-dot ${isDone ? 'done' : ''}`}>
+                  <Check size={11} strokeWidth={3} />
+                </span>
+                <span>{sec.title}</span>
+              </button>
+            );
+          })}
+        </nav>
+
         <div
           className={`studio-grid ${showPreview ? (previewViewport === 'desktop' ? 'desktop-preview' : '') : 'no-preview'}`}
         >
-          <aside className="studio-sidebar">
-            {sections.map((sec, idx) => {
-              const isDone = completionChecks[idx];
-              const isActive = idx === activeIdx;
-              return (
-                <button
-                  key={sec.id}
-                  type="button"
-                  className={`studio-nav-item ${isActive ? 'active' : ''}`}
-                  onClick={() => setActiveIdx(idx)}
-                >
-                  <span className={`studio-check-dot ${isDone ? 'done' : ''}`}>
-                    <Check size={12} strokeWidth={3} />
-                  </span>
-                  <span>{sec.title}</span>
-                </button>
-              );
-            })}
-          </aside>
-
           <main className="studio-main">
             <div className="studio-header-row">
               <div>
@@ -1558,148 +1558,189 @@ export default function BusinessFormPage() {
 
           {showPreview && (
             <aside className="studio-preview-sticky">
-              <div className="studio-preview-meta">
-                <div style={{ display: 'flex', gap: 4, background: '#e5e8ec', padding: 3, borderRadius: 9 }}>
-                  <button
-                    type="button"
-                    className={`btn btn-sm ${previewViewport === 'mobile' ? 'btn-secondary' : 'btn-ghost'}`}
-                    style={{ padding: '5px 9px', border: 0, boxShadow: previewViewport === 'mobile' ? '0 1px 2px rgba(0,0,0,0.08)' : 'none' }}
-                    onClick={() => setPreviewViewport('mobile')}
-                    title="Phone preview"
-                  >
-                    <Smartphone size={13} />
-                  </button>
-                  <button
-                    type="button"
-                    className={`btn btn-sm ${previewViewport === 'desktop' ? 'btn-secondary' : 'btn-ghost'}`}
-                    style={{ padding: '5px 9px', border: 0, boxShadow: previewViewport === 'desktop' ? '0 1px 2px rgba(0,0,0,0.08)' : 'none' }}
-                    onClick={() => setPreviewViewport('desktop')}
-                    title="Desktop preview"
-                  >
-                    <Monitor size={13} />
-                  </button>
+              <div className="live-card-shell">
+                <div className="live-card-top">
+                  <span className="live-status-pill">
+                    <span className="live-status-dot" />
+                    Live Preview
+                  </span>
+
+                  <div className="live-card-actions">
+                    <div className="live-vp-toggle">
+                      <button
+                        type="button"
+                        className={`live-vp-btn ${previewViewport === 'mobile' ? 'active' : ''}`}
+                        onClick={() => setPreviewViewport('mobile')}
+                        title="Phone preview"
+                        aria-label="Phone preview"
+                      >
+                        <Smartphone size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        className={`live-vp-btn ${previewViewport === 'desktop' ? 'active' : ''}`}
+                        onClick={() => setPreviewViewport('desktop')}
+                        title="Desktop preview"
+                        aria-label="Desktop preview"
+                      >
+                        <Monitor size={13} />
+                      </button>
+                    </div>
+                    {activeTemplateObj && (
+                      <button
+                        type="button"
+                        className="live-mini-btn"
+                        onClick={() => setCustomizerOpen(true)}
+                        title="Customize style"
+                      >
+                        <Palette size={13} />
+                        <span>Style</span>
+                      </button>
+                    )}
+                    {activeLiveSlug && (
+                      <a
+                        href={`/site/${activeLiveSlug}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="live-mini-icon-btn"
+                        title="Open live website"
+                        aria-label="Open live website"
+                      >
+                        <ExternalLink size={13} />
+                      </a>
+                    )}
+                  </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  {activeTemplateObj && (
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      style={{ padding: '5px 10px', fontSize: 12 }}
-                      onClick={() => setCustomizerOpen(true)}
-                    >
-                      <Palette size={13} /> Style
-                    </button>
-                  )}
-                  {activeLiveSlug && (
-                    <a
-                      href={`/site/${activeLiveSlug}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn btn-secondary btn-sm"
-                      style={{ padding: '5px 9px' }}
-                      title="Open live website"
-                    >
-                      <ExternalLink size={13} />
-                    </a>
+                {editingOrder && paidOrders.length > 0 ? (
+                  <select
+                    id="preview-order-select"
+                    className="select live-card-select"
+                    value={String(editingOrder._id)}
+                    onChange={(e) => {
+                      const found = paidOrders.find((o) => String(o._id) === e.target.value);
+                      if (found) {
+                        navigate(`/business-form?order=${found._id}&plan=${found.tier_key}`);
+                      }
+                    }}
+                  >
+                    {paidOrders.map((ord) => {
+                      const labelName = ord.site_snapshot?.company_name || ord.website_id?.company_name || ord.tier_name;
+                      return (
+                        <option key={ord._id} value={String(ord._id)}>
+                          {labelName} • /site/{ord.generated_slug}
+                        </option>
+                      );
+                    })}
+                  </select>
+                ) : (
+                  <div className="live-tier-row">
+                    {['basic', 'standard', 'professional', 'premium'].map((tier) => (
+                      <button
+                        key={tier}
+                        type="button"
+                        className={`live-tier-btn ${activeTierKey === tier ? 'active' : ''}`}
+                        onClick={() => setPreviewTier(tier)}
+                      >
+                        {tier}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {previewViewport === 'mobile' ? (
+                  <div className="live-card-phone">
+                    <div className="live-ios-bar" aria-hidden="true">
+                      <span className="live-ios-time">9:41</span>
+                      <span className="live-ios-notch" />
+                      <span className="live-ios-icons">
+                        <svg width="13" height="9" viewBox="0 0 13 9" fill="currentColor">
+                          <rect x="0" y="6" width="2.2" height="3" rx="0.6" />
+                          <rect x="3.4" y="4" width="2.2" height="5" rx="0.6" />
+                          <rect x="6.8" y="2" width="2.2" height="7" rx="0.6" />
+                          <rect x="10.2" y="0" width="2.2" height="9" rx="0.6" />
+                        </svg>
+                        <svg width="16" height="9" viewBox="0 0 18 10" fill="none">
+                          <rect x="0.7" y="1" width="14" height="8" rx="2" stroke="currentColor" strokeWidth="1.2" />
+                          <rect x="2.4" y="2.7" width="9.8" height="4.6" rx="0.8" fill="currentColor" />
+                          <rect x="15.8" y="3.3" width="1.5" height="3.4" rx="0.7" fill="currentColor" />
+                        </svg>
+                      </span>
+                    </div>
+                    <div className="live-card-phone-screen" ref={previewContainerRef}>
+                      {mergedPreviewTheme ? (
+                        <ScaledSiteFrame
+                          baseWidth={390}
+                          containerWidth={previewWidth}
+                          className="site-mobile-force"
+                        >
+                          <SiteRenderer
+                            site={previewSite}
+                            theme={mergedPreviewTheme}
+                            tierKey={activeTierKey}
+                            isPreview
+                          />
+                        </ScaledSiteFrame>
+                      ) : (
+                        <div style={{ padding: 36, textAlign: 'center', color: '#64748b', fontSize: 13 }}>
+                          Loading preview...
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="live-desktop-frame">
+                    <div className="wx-mockup-chrome">
+                      <div className="wx-mockup-dots">
+                        <span className="wx-mockup-dot" style={{ background: '#f87171' }} />
+                        <span className="wx-mockup-dot" style={{ background: '#fbbf24' }} />
+                        <span className="wx-mockup-dot" style={{ background: '#34d399' }} />
+                      </div>
+                      <div className="wx-mockup-url" style={{ maxWidth: 'none', padding: '0 8px' }}>
+                        /site/{activeLiveSlug || 'preview'}
+                      </div>
+                    </div>
+                    <div className="desktop-preview-screen" ref={previewContainerRef}>
+                      {mergedPreviewTheme ? (
+                        <ScaledSiteFrame
+                          baseWidth={1120}
+                          containerWidth={previewWidth}
+                        >
+                          <SiteRenderer
+                            site={previewSite}
+                            theme={mergedPreviewTheme}
+                            tierKey={activeTierKey}
+                            isPreview
+                          />
+                        </ScaledSiteFrame>
+                      ) : (
+                        <div style={{ padding: 36, textAlign: 'center', color: '#64748b', fontSize: 13 }}>
+                          Loading preview...
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                <div className="live-card-footer">
+                  {saving ? (
+                    <span className="live-save-pill is-saving">
+                      <span className="live-save-dot" />
+                      Saving changes...
+                    </span>
+                  ) : dirty ? (
+                    <span className="live-save-pill is-dirty">
+                      <span className="live-save-dot" />
+                      Unsaved changes
+                    </span>
+                  ) : (
+                    <span className="live-save-pill is-saved">
+                      <Check size={12} strokeWidth={2.6} />
+                      Saved
+                    </span>
                   )}
                 </div>
               </div>
-
-              {editingOrder && paidOrders.length > 0 ? (
-                <select
-                  id="preview-order-select"
-                  className="select"
-                  style={{ fontSize: 12, padding: '7px 10px', height: 36 }}
-                  value={String(editingOrder._id)}
-                  onChange={(e) => {
-                    const found = paidOrders.find((o) => String(o._id) === e.target.value);
-                    if (found) {
-                      navigate(`/business-form?order=${found._id}&plan=${found.tier_key}`);
-                    }
-                  }}
-                >
-                  {paidOrders.map((ord) => {
-                    const labelName = ord.site_snapshot?.company_name || ord.website_id?.company_name || ord.tier_name;
-                    return (
-                      <option key={ord._id} value={String(ord._id)}>
-                        {labelName} • /site/{ord.generated_slug}
-                      </option>
-                    );
-                  })}
-                </select>
-              ) : (
-                <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                  {['basic', 'standard', 'professional', 'premium'].map((tier) => (
-                    <button
-                      key={tier}
-                      type="button"
-                      className={`btn btn-sm ${activeTierKey === tier ? 'btn-dark' : 'btn-secondary'}`}
-                      style={{ padding: '4px 9px', fontSize: 11, textTransform: 'capitalize', flex: 1 }}
-                      onClick={() => setPreviewTier(tier)}
-                    >
-                      {tier}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {previewViewport === 'mobile' ? (
-                <div className="phone-frame">
-                  <div className="phone-frame-screen" ref={previewContainerRef}>
-                    {mergedPreviewTheme ? (
-                      <ScaledSiteFrame
-                        baseWidth={390}
-                        containerWidth={previewWidth}
-                        className="site-mobile-force"
-                      >
-                        <SiteRenderer
-                          site={previewSite}
-                          theme={mergedPreviewTheme}
-                          tierKey={activeTierKey}
-                          isPreview
-                        />
-                      </ScaledSiteFrame>
-                    ) : (
-                      <div style={{ padding: 36, textAlign: 'center', color: '#64748b', fontSize: 13 }}>
-                        Loading preview...
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <div className="desktop-preview-frame">
-                  <div className="wx-mockup-chrome">
-                    <div className="wx-mockup-dots">
-                      <span className="wx-mockup-dot" style={{ background: '#f87171' }} />
-                      <span className="wx-mockup-dot" style={{ background: '#fbbf24' }} />
-                      <span className="wx-mockup-dot" style={{ background: '#34d399' }} />
-                    </div>
-                    <div className="wx-mockup-url" style={{ maxWidth: 'none', padding: '0 8px' }}>
-                      /site/{activeLiveSlug || 'preview'}
-                    </div>
-                  </div>
-                  <div className="desktop-preview-screen" ref={previewContainerRef}>
-                    {mergedPreviewTheme ? (
-                      <ScaledSiteFrame
-                        baseWidth={1120}
-                        containerWidth={previewWidth}
-                      >
-                        <SiteRenderer
-                          site={previewSite}
-                          theme={mergedPreviewTheme}
-                          tierKey={activeTierKey}
-                          isPreview
-                        />
-                      </ScaledSiteFrame>
-                    ) : (
-                      <div style={{ padding: 36, textAlign: 'center', color: '#64748b', fontSize: 13 }}>
-                        Loading preview...
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
             </aside>
           )}
         </div>
