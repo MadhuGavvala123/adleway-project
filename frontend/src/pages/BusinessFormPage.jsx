@@ -1266,19 +1266,16 @@ export default function BusinessFormPage() {
               <div className="form-subsection-panel">
                 <h3 style={{ margin: '0 0 6px', fontSize: 17, fontWeight: 600 }}>{cfg.mapHeading}</h3>
                 <p className="hint" style={{ margin: '0 0 12px' }}>
-                  Paste a Google Maps share URL, an embed snippet, or type your street address to display an interactive map.
+                  Search your address and click <strong>Find on map</strong>, or paste a Google Maps share link or embed code.
                 </p>
-                <input
-                  className="input"
-                  placeholder={cfg.mapPlaceholder}
-                  value={form.google_map_link}
-                  onChange={(e) => updateField('google_map_link', e.target.value)}
-                  style={{ marginBottom: 14, background: '#fff' }}
-                />
                 <GoogleMapPreview
                   mapLink={form.google_map_link}
                   address={form.contact.address || form.company_name}
-                  height={280}
+                  placeholder={cfg.mapPlaceholder}
+                  searchable
+                  showDefaultMap
+                  onChange={(val) => updateField('google_map_link', val)}
+                  height={300}
                 />
               </div>
 

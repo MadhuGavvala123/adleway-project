@@ -6,7 +6,7 @@ var logger = require('morgan');
 var cors = require('cors');
 
 var indexRouter = require('./routes/index');
-var authRouter = require('./routes/auth');
+var authRouter = require('./routes/auth'); 
 var themesRouter = require('./routes/themes');
 var websiteRouter = require('./routes/website');
 var uploadRouter = require('./routes/upload');

@@ -234,7 +234,7 @@ export default function TemplatesPage() {
               color: '#111318',
             }}
           >
-            {website?.is_published ? 'Upgrade your template' : 'Choose your template'}
+            Choose your template &amp; plan
           </h1>
           <p style={{ margin: 0, color: '#5f6672', fontSize: 15, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <span
